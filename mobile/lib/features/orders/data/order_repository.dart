@@ -19,13 +19,15 @@ class OrderRepository {
     required int foodId,
     required int quantity,
   }) async {
+    return createOrderItems([
+      {'food_id': foodId, 'quantity': quantity},
+    ]);
+  }
+
+  Future<OrderModel> createOrderItems(List<Map<String, int>> items) async {
     final response = await _apiClient.post(
       '/orders',
-      data: {
-        'items': [
-          {'food_id': foodId, 'quantity': quantity},
-        ],
-      },
+      data: {'items': items},
     );
     return OrderModel.fromJson(response.data['data']);
   }

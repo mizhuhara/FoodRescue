@@ -1,3 +1,4 @@
+import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -8,6 +9,7 @@ import '../../../../core/utils/formatters.dart';
 import '../../../../shared/models/food_model.dart';
 import '../../../favorites/data/favorite_repository.dart';
 import '../../../orders/data/order_repository.dart';
+import '../../../orders/domain/cart_notifier.dart';
 import '../../data/food_repository.dart';
 
 class FoodDetailScreen extends ConsumerStatefulWidget {
@@ -104,6 +106,15 @@ class _FoodDetailScreenState extends ConsumerState<FoodDetailScreen> {
         ),
       );
       if (mounted) context.go('/orders');
+    } on DioException catch (e) {
+      final serverMsg = (e.response?.data is Map)
+          ? (e.response?.data['message']?.toString() ?? 'Pesanan tidak dapat diproses.')
+          : 'Koneksi bermasalah. Coba lagi.';
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(serverMsg)),
+      );
+      _loadData();
     } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
@@ -466,7 +477,40 @@ class _FoodDetailScreenState extends ConsumerState<FoodDetailScreen> {
                   ],
                 ),
               ),
-              const SizedBox(width: 12),
+              const SizedBox(width: 8),
+              OutlinedButton(
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: AppTheme.primaryGreen,
+                  side: const BorderSide(color: AppTheme.primaryGreen),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 14,
+                  ),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                ),
+                onPressed: () {
+                  final switched = ref
+                      .read(cartProvider.notifier)
+                      .addFood(food, quantity: _quantity);
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(
+                      content: Text(
+                        switched
+                            ? 'Keranjang diperbarui untuk ${food.partner?.businessName ?? 'restoran ini'}.'
+                            : '${food.name} ditambahkan ke keranjang.',
+                      ),
+                      action: SnackBarAction(
+                        label: 'Lihat',
+                        onPressed: () => context.push('/cart'),
+                      ),
+                    ),
+                  );
+                },
+                child: const Icon(Icons.add_shopping_cart_rounded, size: 19),
+              ),
+              const SizedBox(width: 8),
               Expanded(
                 child: ElevatedButton(
                   onPressed: _submitting ? null : _placeOrder,

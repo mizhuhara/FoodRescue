@@ -10,6 +10,7 @@ import '../../features/home/presentation/screens/food_detail_screen.dart';
 import '../../features/home/presentation/screens/home_screen.dart';
 import '../../features/home/presentation/widgets/main_shell.dart';
 import '../../features/impact/presentation/screens/impact_screen.dart';
+import '../../features/orders/presentation/screens/cart_screen.dart';
 import '../../features/orders/presentation/screens/orders_screen.dart';
 import '../../features/profile/presentation/screens/profile_screen.dart';
 
@@ -99,6 +100,11 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (context, state) => FoodDetailScreen(
           foodId: int.parse(state.pathParameters['id']!),
         ),
+      ),
+      GoRoute(
+        parentNavigatorKey: _rootNavigatorKey,
+        path: '/cart',
+        builder: (context, state) => const CartScreen(),
       ),
     ],
   );

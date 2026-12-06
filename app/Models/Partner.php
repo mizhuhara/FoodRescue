@@ -20,6 +20,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
     'address',
     'latitude',
     'longitude',
+    'google_maps_url',
     'logo',
     'opening_time',
     'closing_time',
@@ -76,6 +77,28 @@ class Partner extends Model
     protected function approved(Builder $query): Builder
     {
         return $query->where('status', PartnerStatus::Approved);
+    }
+
+    /**
+     * Resolve the best Google Maps link for this partner (saved URL, coordinates, or address query).
+     */
+    public function getMapsUrlAttribute(): ?string
+    {
+        if (! empty($this->google_maps_url)) {
+            return $this->google_maps_url;
+        }
+
+        if ($this->latitude !== null && $this->longitude !== null) {
+            return "https://www.google.com/maps/dir/?api=1&destination={$this->latitude},{$this->longitude}";
+        }
+
+        if (! empty($this->address)) {
+            $query = urlencode(trim($this->business_name.' '.$this->address));
+
+            return "https://www.google.com/maps/search/?api=1&query={$query}";
+        }
+
+        return null;
     }
 
     /**

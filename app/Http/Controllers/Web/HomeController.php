@@ -10,6 +10,7 @@ use App\Models\Category;
 use App\Models\Food;
 use App\Models\OrderItem;
 use App\Models\Partner;
+use App\Models\Review;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\View\View;
@@ -100,6 +101,7 @@ class HomeController extends Controller
                 'address' => $p->address ?? 'Bali',
                 'lat' => (float) $p->latitude,
                 'lng' => (float) $p->longitude,
+                'maps_url' => $p->maps_url,
                 'closing' => $p->closing_time ? substr((string) $p->closing_time, 0, 5) : null,
                 'foods_count' => (int) $p->foods_count,
                 'distance_km' => ($lat !== null && $lng !== null) ? $p->distanceTo($lat, $lng) : null,
@@ -113,6 +115,17 @@ class HomeController extends Controller
             ->where('stock', '>', 0)
             ->whereNotNull('image')
             ->limit(3)
+            ->get();
+
+        $flashFoods = Food::query()
+            ->with(['category', 'partner'])
+            ->where('status', FoodStatus::Available)
+            ->where('stock', '>', 0)
+            ->where('stock', '<=', 6)
+            ->whereHas('partner', fn ($q) => $q->where('status', PartnerStatus::Approved))
+            ->orderBy('stock')
+            ->orderBy('pickup_end')
+            ->limit(4)
             ->get();
 
         $stats = Cache::remember('web:home:stats', now()->addMinutes(2), fn (): array => [
@@ -134,6 +147,7 @@ class HomeController extends Controller
             'featuredPartners' => $featuredPartners,
             'mapPartners' => $mapPartners,
             'heroFoods' => $heroFoods,
+            'flashFoods' => $flashFoods,
             'stats' => $stats,
             'areas' => ['Seminyak', 'Ubud', 'Jimbaran', 'Nusa Dua', 'Canggu', 'Denpasar'],
             'filters' => [
@@ -171,6 +185,38 @@ class HomeController extends Controller
             'food' => $food,
             'isFavorited' => $isFavorited,
             'otherFoods' => $otherFoods,
+        ]);
+    }
+
+    public function partnerShow(Partner $partner): View
+    {
+        if ($partner->status !== PartnerStatus::Approved) {
+            abort(404);
+        }
+
+        $foods = $partner->foods()
+            ->with(['category', 'partner'])
+            ->withAvg('reviews', 'rating')
+            ->withCount('reviews')
+            ->where('status', FoodStatus::Available)
+            ->where('stock', '>', 0)
+            ->orderBy('pickup_end')
+            ->get();
+
+        $reviews = Review::query()
+            ->with(['user', 'food'])
+            ->whereHas('food', fn ($q) => $q->where('partner_id', $partner->id))
+            ->latest()
+            ->limit(10)
+            ->get();
+
+        $avgRating = $reviews->avg('rating');
+
+        return view('web.partners.show', [
+            'partner' => $partner,
+            'foods' => $foods,
+            'reviews' => $reviews,
+            'avgRating' => $avgRating !== null ? round((float) $avgRating, 1) : null,
         ]);
     }
 }

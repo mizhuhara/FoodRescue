@@ -163,7 +163,7 @@
                                 : ($partner->logo ? Storage::url($partner->logo) : null);
                         @endphp
                         <a
-                            href="{{ route('home', ['partner' => $partner->id]) }}#katalog"
+                            href="{{ route('partners.show', $partner) }}"
                             class="flex w-60 shrink-0 items-center gap-3 rounded-2xl border p-3 transition-all {{ $isSelected ? 'border-emerald-900 bg-emerald-50' : 'border-stone-200 bg-white hover:border-stone-300 hover:shadow-xs' }}"
                         >
                             @if ($logoUrl)
@@ -179,6 +179,38 @@
                                     {{ $partner->closing_time ? 'Tutup ' . substr((string) $partner->closing_time, 0, 5) : 'Mitra Terverifikasi' }}
                                     &middot; {{ $partner->foods_count }} promo
                                 </p>
+                            </div>
+                        </a>
+                    @endforeach
+                </div>
+            </div>
+        </section>
+    @endif
+
+    {{-- Flash Rescue Urgency Strip --}}
+    @if ($flashFoods->isNotEmpty())
+        <section class="mx-auto max-w-6xl px-4 pt-8 sm:px-6 lg:px-8">
+            <div class="rounded-3xl border border-rose-200 bg-gradient-to-r from-rose-50 via-amber-50/70 to-white p-5 sm:p-6">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div class="flex items-center gap-2">
+                        <span class="inline-flex rounded-lg bg-rose-600 px-2.5 py-1 text-xs font-extrabold text-white">⚡ FLASH RESCUE</span>
+                        <h2 class="text-base font-extrabold text-stone-900 sm:text-lg">Segera Habis Menjelang Tutup</h2>
+                    </div>
+                    <span class="text-xs font-semibold text-rose-800">Stok terbatas — kunci sekarang sebelum kehabisan</span>
+                </div>
+
+                <div class="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                    @foreach ($flashFoods as $flash)
+                        <a href="{{ route('foods.show', $flash) }}" class="group flex items-center gap-3 rounded-2xl border border-stone-200/80 bg-white p-3 transition-all hover:border-rose-300 hover:shadow-sm">
+                            @if ($flash->image_url)
+                                <img src="{{ $flash->image_url }}" alt="{{ $flash->name }}" loading="lazy" class="h-14 w-14 shrink-0 rounded-xl object-cover">
+                            @endif
+                            <div class="min-w-0">
+                                <span class="inline-block rounded bg-rose-100 px-1.5 py-0.5 text-[10px] font-extrabold text-rose-800">
+                                    Sisa {{ $flash->stock }} &middot; -{{ $flash->discount_percent }}%
+                                </span>
+                                <p class="mt-1 truncate text-xs font-extrabold text-stone-900 group-hover:text-emerald-900">{{ $flash->name }}</p>
+                                <p class="text-xs font-extrabold text-emerald-900">Rp {{ number_format($flash->rescue_price, 0, ',', '.') }}</p>
                             </div>
                         </a>
                     @endforeach
@@ -411,11 +443,23 @@
                 bounds.push([userLat, userLng]);
             }
 
+            const escapeHtml = (str) => String(str ?? '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+
+            const safeHttpUrl = (url, fallback) =>
+                typeof url === 'string' && /^https?:\/\//i.test(url) ? url : fallback;
+
             partners.forEach((p) => {
                 bounds.push([p.lat, p.lng]);
                 const distText = p.distance_km !== null ? `<br><span style="color:#14532d;font-weight:700;">📍 ${Number(p.distance_km).toFixed(1)} km dari Anda</span>` : '';
-                const closeText = p.closing ? ` · Tutup ${p.closing}` : '';
-                const gmaps = `https://www.google.com/maps/dir/?api=1&destination=${p.lat},${p.lng}`;
+                const closeText = p.closing ? ` · Tutup ${escapeHtml(p.closing)}` : '';
+                const fallbackMaps = `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(p.lat)},${encodeURIComponent(p.lng)}`;
+                const gmaps = safeHttpUrl(p.maps_url, fallbackMaps);
+                const partnerUrl = safeHttpUrl(p.url, '#katalog');
 
                 L.circleMarker([p.lat, p.lng], {
                     radius: 8,
@@ -425,13 +469,13 @@
                     weight: 2
                 }).addTo(map).bindPopup(
                     `<div style="min-width:190px;font-family:sans-serif;">
-                        <strong style="font-size:13px;color:#1c1917;">${p.name}</strong>
-                        <div style="font-size:11px;color:#57534e;margin-top:2px;">${p.address}</div>
-                        <div style="font-size:11px;color:#92400e;margin-top:4px;font-weight:600;">${p.foods_count} promo aktif${closeText}</div>
+                        <strong style="font-size:13px;color:#1c1917;">${escapeHtml(p.name)}</strong>
+                        <div style="font-size:11px;color:#57534e;margin-top:2px;">${escapeHtml(p.address)}</div>
+                        <div style="font-size:11px;color:#92400e;margin-top:4px;font-weight:600;">${Number(p.foods_count) || 0} promo aktif${closeText}</div>
                         ${distText}
                         <div style="margin-top:8px;display:flex;gap:8px;">
-                            <a href="${p.url}" style="background:#14532d;color:#fff;padding:4px 8px;border-radius:6px;font-size:11px;font-weight:700;text-decoration:none;">Lihat Menu</a>
-                            <a href="${gmaps}" target="_blank" rel="noopener" style="border:1px solid #d6d3d1;color:#1c1917;padding:4px 8px;border-radius:6px;font-size:11px;font-weight:700;text-decoration:none;">Rute Maps</a>
+                            <a href="${escapeHtml(partnerUrl)}" style="background:#14532d;color:#fff;padding:4px 8px;border-radius:6px;font-size:11px;font-weight:700;text-decoration:none;">Lihat Menu</a>
+                            <a href="${escapeHtml(gmaps)}" target="_blank" rel="noopener noreferrer" style="border:1px solid #d6d3d1;color:#1c1917;padding:4px 8px;border-radius:6px;font-size:11px;font-weight:700;text-decoration:none;">Rute Maps</a>
                         </div>
                     </div>`
                 );

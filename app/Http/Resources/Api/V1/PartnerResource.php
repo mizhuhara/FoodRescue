@@ -25,6 +25,7 @@ class PartnerResource extends JsonResource
             'address' => $partner->address,
             'latitude' => $partner->latitude,
             'longitude' => $partner->longitude,
+            'google_maps_url' => $partner->maps_url,
             'status' => $partner->status?->value,
             'verified_at' => $partner->verified_at?->toISOString(),
         ];

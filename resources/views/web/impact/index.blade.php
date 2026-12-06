@@ -45,9 +45,19 @@
                             <p class="text-xs font-bold uppercase tracking-wider text-emerald-900">Kontribusi Pribadi Anda</p>
                             <h2 class="mt-1 text-2xl font-extrabold text-stone-900">{{ $personal['level'] }}</h2>
                         </div>
-                        <span class="rounded-full bg-emerald-100 px-4 py-1.5 text-xs font-extrabold text-emerald-900">
-                            {{ $personal['portions'] }} / {{ $personal['next_target'] }} porsi menuju level berikutnya
-                        </span>
+                        <div class="flex flex-wrap items-center gap-2">
+                            <span class="rounded-full bg-emerald-100 px-4 py-1.5 text-xs font-extrabold text-emerald-900">
+                                {{ $personal['portions'] }} / {{ $personal['next_target'] }} porsi menuju level berikutnya
+                            </span>
+                            <button
+                                type="button"
+                                id="btn-share-impact"
+                                data-text="🌿 Saya sudah menyelamatkan {{ $personal['portions'] }} porsi makanan di FoodRescue Bali (level {{ $personal['level'] }}), hemat Rp {{ number_format($personal['money_saved'], 0, ',', '.') }}, dan mencegah {{ number_format($personal['co2_kg'], 1, ',', '.') }} kg emisi CO₂! Ikutan hemat & anti-food waste di: {{ route('home') }}"
+                                class="rounded-full bg-emerald-900 px-4 py-1.5 text-xs font-bold text-white hover:bg-emerald-800 cursor-pointer"
+                            >
+                                📤 Bagikan Dampak
+                            </button>
+                        </div>
                     </div>
 
                     <div class="mt-4 h-3 w-full overflow-hidden rounded-full bg-stone-100">
@@ -84,4 +94,21 @@
             @endif
         </div>
     </div>
+
+    <script>
+        (function () {
+            const btn = document.getElementById('btn-share-impact');
+            btn?.addEventListener('click', async () => {
+                const text = btn.dataset.text || '';
+                if (navigator.share) {
+                    try { await navigator.share({ title: 'Dampak FoodRescue Bali', text }); return; } catch (_) {}
+                }
+                if (navigator.clipboard && text) {
+                    await navigator.clipboard.writeText(text);
+                    btn.textContent = '✓ Teks Disalin!';
+                    setTimeout(() => { btn.textContent = '📤 Bagikan Dampak'; }, 2500);
+                }
+            });
+        })();
+    </script>
 @endsection

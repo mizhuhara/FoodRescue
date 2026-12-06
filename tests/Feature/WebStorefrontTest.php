@@ -505,4 +505,58 @@ class WebStorefrontTest extends TestCase
         $this->assertSame(2000, $api->json('data.water_saved_liters'));
         $this->assertSame('Penyelamat Pangan', $api->json('data.level'));
     }
+
+    public function test_public_restaurant_profile_partner_editor_and_admin_tabs(): void
+    {
+        $admin = User::factory()->admin()->create();
+        $partnerUser = User::factory()->partner()->create();
+        $partner = Partner::factory()->approved()->create([
+            'user_id' => $partnerUser->id,
+            'business_name' => 'Bistro Canggu',
+            'address' => 'Jl. Batu Bolong',
+        ]);
+
+        // Public restaurant page
+        $this->get(route('partners.show', $partner))
+            ->assertOk()
+            ->assertSee('Bistro Canggu');
+
+        // Partner profile & map coordinates update
+        $this->actingAs($partnerUser)
+            ->patch(route('partner.profile.update'), [
+                'business_name' => 'Bistro Canggu Updated',
+                'description' => 'Kuliner sehat',
+                'phone' => '08123456789',
+                'address' => 'Jl. Pantai Batu Bolong No. 8',
+                'latitude' => -8.6501,
+                'longitude' => 115.1312,
+            ])
+            ->assertRedirect();
+
+        $this->assertDatabaseHas('partners', [
+            'id' => $partner->id,
+            'business_name' => 'Bistro Canggu Updated',
+        ]);
+
+        // Super Admin tabs + category CRUD
+        $this->actingAs($admin)
+            ->get(route('admin.dashboard', ['tab' => 'orders']))
+            ->assertOk();
+        $this->actingAs($admin)
+            ->get(route('admin.dashboard', ['tab' => 'users']))
+            ->assertOk()
+            ->assertSee($partnerUser->email);
+
+        $this->actingAs($admin)
+            ->post(route('admin.categories.store'), ['name' => 'Minuman & Kopi'])
+            ->assertRedirect(route('admin.dashboard', ['tab' => 'categories']));
+
+        $category = Category::query()->where('name', 'Minuman & Kopi')->firstOrFail();
+
+        $this->actingAs($admin)
+            ->delete(route('admin.categories.destroy', $category))
+            ->assertRedirect(route('admin.dashboard', ['tab' => 'categories']));
+
+        $this->assertDatabaseMissing('categories', ['id' => $category->id]);
+    }
 }

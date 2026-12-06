@@ -56,6 +56,9 @@ class Food {
   final String pickupStart;
   final String pickupEnd;
   final String status;
+  final double? avgRating;
+  final int reviewsCount;
+  final double? distanceKm;
   final FoodCategory? category;
   final FoodPartner? partner;
 
@@ -71,6 +74,9 @@ class Food {
     required this.pickupStart,
     required this.pickupEnd,
     required this.status,
+    this.avgRating,
+    this.reviewsCount = 0,
+    this.distanceKm,
     this.category,
     this.partner,
   });
@@ -88,6 +94,9 @@ class Food {
       pickupStart: json['pickup_start'] ?? '',
       pickupEnd: json['pickup_end'] ?? '',
       status: json['status'] ?? '',
+      avgRating: (json['avg_rating'] as num?)?.toDouble(),
+      reviewsCount: (json['reviews_count'] as num?)?.toInt() ?? 0,
+      distanceKm: (json['distance_km'] as num?)?.toDouble(),
       category: json['category'] != null
           ? FoodCategory.fromJson(json['category'])
           : null,

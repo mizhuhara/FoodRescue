@@ -41,7 +41,20 @@
                         <button type="submit" class="shrink-0 rounded-xl bg-emerald-900 px-6 py-3 text-sm font-bold text-white hover:bg-emerald-800 focus:outline-none focus:ring-2 focus:ring-emerald-900/30 transition-colors cursor-pointer">
                             Cari Promo
                         </button>
+                        <button
+                            type="button"
+                            id="btn-locate-me"
+                            class="shrink-0 inline-flex items-center justify-center gap-1.5 rounded-xl border border-emerald-900/25 bg-emerald-50 px-4 py-3 text-sm font-bold text-emerald-900 hover:bg-emerald-100 transition-colors cursor-pointer"
+                        >
+                            <span>📍 Terdekat</span>
+                        </button>
                     </form>
+                    @if ($filters['lat'] !== null && $filters['lng'] !== null)
+                        <p class="mt-2 text-xs font-semibold text-emerald-800">
+                            📍 Lokasi aktif ({{ number_format($filters['lat'], 4) }}, {{ number_format($filters['lng'], 4) }}) — menampilkan jarak ke tiap restoran.
+                            <a href="{{ route('home') }}" class="underline">Reset lokasi</a>
+                        </p>
+                    @endif
 
                     {{-- Area Quick Filters --}}
                     <div class="mt-4 flex flex-wrap items-center gap-1.5">
@@ -201,6 +214,10 @@
                 @if ($filters['area']) <input type="hidden" name="area" value="{{ $filters['area'] }}"> @endif
                 @if ($filters['category']) <input type="hidden" name="category" value="{{ $filters['category'] }}"> @endif
                 @if ($filters['partner']) <input type="hidden" name="partner" value="{{ $filters['partner'] }}"> @endif
+                @if ($filters['lat'] !== null && $filters['lng'] !== null)
+                    <input type="hidden" name="lat" value="{{ $filters['lat'] }}">
+                    <input type="hidden" name="lng" value="{{ $filters['lng'] }}">
+                @endif
                 <label for="sort" class="font-semibold text-stone-500">Urutkan:</label>
                 <select
                     id="sort"
@@ -208,6 +225,9 @@
                     onchange="this.form.submit()"
                     class="rounded-lg border border-stone-300 bg-white px-3 py-1.5 text-xs font-bold text-stone-800 focus:border-emerald-900 focus:outline-none"
                 >
+                    @if ($filters['lat'] !== null && $filters['lng'] !== null)
+                        <option value="nearest" @selected($filters['sort'] === 'nearest')>Paling Dekat (GPS)</option>
+                    @endif
                     <option value="closing_soon" @selected($filters['sort'] === 'closing_soon')>Paling Cepat Tutup</option>
                     <option value="highest_discount" @selected($filters['sort'] === 'highest_discount')>Diskon Terbesar</option>
                     <option value="cheapest" @selected($filters['sort'] === 'cheapest')>Harga Termurah</option>
@@ -237,6 +257,26 @@
                 </a>
             </div>
         @endif
+    </section>
+
+    {{-- Interactive Nearby Restaurants Map (OpenStreetMap + Leaflet - 100% Free) --}}
+    <section id="peta" class="mx-auto max-w-6xl px-4 pb-12 sm:px-6 lg:px-8">
+        <div class="overflow-hidden rounded-3xl border border-stone-200 bg-white">
+            <div class="flex flex-wrap items-center justify-between gap-3 border-b border-stone-200 px-6 py-4">
+                <div>
+                    <p class="text-xs font-bold uppercase tracking-wider text-emerald-900">Peta Lokasi Mitra</p>
+                    <h2 class="text-lg font-extrabold text-stone-900">Restoran Terdekat di Sekitar Anda</h2>
+                </div>
+                <button
+                    type="button"
+                    id="btn-map-locate"
+                    class="inline-flex items-center gap-1.5 rounded-xl bg-emerald-900 px-4 py-2 text-xs font-bold text-white hover:bg-emerald-800 cursor-pointer"
+                >
+                    📍 Deteksi Lokasi Saya
+                </button>
+            </div>
+            <div id="foodrescue-map" class="h-80 w-full sm:h-96" style="z-index: 1;"></div>
+        </div>
     </section>
 
     {{-- Restaurant Partner Value Proposition Banner --}}
@@ -311,4 +351,95 @@
             </div>
         </div>
     </section>
+
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+    <script>
+        (function () {
+            const partners = @json($mapPartners);
+            const userLat = @json($filters['lat']);
+            const userLng = @json($filters['lng']);
+
+            function requestLocationAndReload() {
+                if (!navigator.geolocation) {
+                    alert('Browser Anda tidak mendukung deteksi lokasi GPS.');
+                    return;
+                }
+                navigator.geolocation.getCurrentPosition(
+                    (pos) => {
+                        const url = new URL(window.location.href);
+                        url.searchParams.set('lat', pos.coords.latitude.toFixed(6));
+                        url.searchParams.set('lng', pos.coords.longitude.toFixed(6));
+                        url.searchParams.set('sort', 'nearest');
+                        url.hash = 'katalog';
+                        window.location.href = url.toString();
+                    },
+                    () => {
+                        alert('Izin lokasi ditolak. Aktifkan izin lokasi browser untuk mencari restoran terdekat.');
+                    },
+                    { enableHighAccuracy: true, timeout: 8000 }
+                );
+            }
+
+            document.getElementById('btn-locate-me')?.addEventListener('click', requestLocationAndReload);
+            document.getElementById('btn-map-locate')?.addEventListener('click', requestLocationAndReload);
+
+            const mapEl = document.getElementById('foodrescue-map');
+            if (!mapEl || typeof L === 'undefined') return;
+
+            const centerLat = userLat ?? -8.6705;
+            const centerLng = userLng ?? 115.2126;
+            const map = L.map(mapEl).setView([centerLat, centerLng], userLat ? 13 : 11);
+
+            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                maxZoom: 19,
+                attribution: '&copy; OpenStreetMap contributors'
+            }).addTo(map);
+
+            if (userLat !== null && userLng !== null) {
+                L.circleMarker([userLat, userLng], {
+                    radius: 9,
+                    color: '#1d4ed8',
+                    fillColor: '#3b82f6',
+                    fillOpacity: 0.9,
+                    weight: 3
+                }).addTo(map).bindPopup('<strong>Lokasi Anda Saat Ini</strong>').openPopup();
+            }
+
+            const bounds = [];
+            if (userLat !== null && userLng !== null) {
+                bounds.push([userLat, userLng]);
+            }
+
+            partners.forEach((p) => {
+                bounds.push([p.lat, p.lng]);
+                const distText = p.distance_km !== null ? `<br><span style="color:#14532d;font-weight:700;">📍 ${Number(p.distance_km).toFixed(1)} km dari Anda</span>` : '';
+                const closeText = p.closing ? ` · Tutup ${p.closing}` : '';
+                const gmaps = `https://www.google.com/maps/dir/?api=1&destination=${p.lat},${p.lng}`;
+
+                L.circleMarker([p.lat, p.lng], {
+                    radius: 8,
+                    color: '#ffffff',
+                    fillColor: '#14532d',
+                    fillOpacity: 0.95,
+                    weight: 2
+                }).addTo(map).bindPopup(
+                    `<div style="min-width:190px;font-family:sans-serif;">
+                        <strong style="font-size:13px;color:#1c1917;">${p.name}</strong>
+                        <div style="font-size:11px;color:#57534e;margin-top:2px;">${p.address}</div>
+                        <div style="font-size:11px;color:#92400e;margin-top:4px;font-weight:600;">${p.foods_count} promo aktif${closeText}</div>
+                        ${distText}
+                        <div style="margin-top:8px;display:flex;gap:8px;">
+                            <a href="${p.url}" style="background:#14532d;color:#fff;padding:4px 8px;border-radius:6px;font-size:11px;font-weight:700;text-decoration:none;">Lihat Menu</a>
+                            <a href="${gmaps}" target="_blank" rel="noopener" style="border:1px solid #d6d3d1;color:#1c1917;padding:4px 8px;border-radius:6px;font-size:11px;font-weight:700;text-decoration:none;">Rute Maps</a>
+                        </div>
+                    </div>`
+                );
+            });
+
+            if (bounds.length > 1 && userLat === null) {
+                map.fitBounds(bounds, { padding: [30, 30] });
+            }
+        })();
+    </script>
 @endsection

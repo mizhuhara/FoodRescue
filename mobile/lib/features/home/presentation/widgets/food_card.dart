@@ -33,6 +33,7 @@ class FoodCard extends StatelessWidget {
                 discountPercent: food.discountPercent,
                 stock: food.stock,
                 isLowStock: isLowStock,
+                distanceKm: food.distanceKm,
               ),
             ),
             Padding(
@@ -41,17 +42,40 @@ class FoodCard extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  if (food.partner != null)
-                    Text(
-                      food.partner!.businessName,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        fontSize: 11,
-                        fontWeight: FontWeight.w700,
-                        color: AppTheme.primaryGreen,
-                      ),
-                    ),
+                  Row(
+                    children: [
+                      if (food.partner != null)
+                        Expanded(
+                          child: Text(
+                            food.partner!.businessName,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w700,
+                              color: AppTheme.primaryGreen,
+                            ),
+                          ),
+                        ),
+                      if (food.avgRating != null) ...[
+                        const SizedBox(width: 4),
+                        Icon(
+                          Icons.star_rounded,
+                          size: 13,
+                          color: Colors.amber.shade700,
+                        ),
+                        const SizedBox(width: 1),
+                        Text(
+                          food.avgRating!.toStringAsFixed(1),
+                          style: const TextStyle(
+                            fontSize: 10.5,
+                            fontWeight: FontWeight.w800,
+                            color: AppTheme.darkText,
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
                   const SizedBox(height: 2),
                   Text(
                     food.name,
@@ -143,6 +167,7 @@ class _FoodImage extends StatelessWidget {
   final int discountPercent;
   final int stock;
   final bool isLowStock;
+  final double? distanceKm;
 
   const _FoodImage({
     this.image,
@@ -151,6 +176,7 @@ class _FoodImage extends StatelessWidget {
     required this.discountPercent,
     required this.stock,
     required this.isLowStock,
+    this.distanceKm,
   });
 
   (List<Color> colors, Color iconColor, IconData icon) _categoryVisual() {
@@ -243,6 +269,26 @@ class _FoodImage extends StatelessWidget {
             ),
           ),
         ),
+        if (distanceKm != null)
+          Positioned(
+            bottom: 8,
+            left: 8,
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2.5),
+              decoration: BoxDecoration(
+                color: AppTheme.primaryGreen.withValues(alpha: 0.92),
+                borderRadius: BorderRadius.circular(6),
+              ),
+              child: Text(
+                '${distanceKm!.toStringAsFixed(1)} km',
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontWeight: FontWeight.w700,
+                  fontSize: 10,
+                ),
+              ),
+            ),
+          ),
       ],
     );
   }

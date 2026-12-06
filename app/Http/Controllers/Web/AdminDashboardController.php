@@ -10,6 +10,7 @@ use App\Models\Order;
 use App\Models\Partner;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\View\View;
 
 class AdminDashboardController extends Controller
@@ -52,6 +53,7 @@ class AdminDashboardController extends Controller
             'status' => PartnerStatus::Approved,
             'verified_at' => now(),
         ]);
+        Cache::forget('web:home:stats');
 
         return back()->with('success', "Restoran \"{$partner->business_name}\" berhasil disetujui.");
     }
@@ -74,6 +76,7 @@ class AdminDashboardController extends Controller
         $partner->update([
             'status' => PartnerStatus::Suspended,
         ]);
+        Cache::forget('web:home:stats');
 
         return back()->with('success', "Restoran \"{$partner->business_name}\" dinonaktifkan sementara.");
     }

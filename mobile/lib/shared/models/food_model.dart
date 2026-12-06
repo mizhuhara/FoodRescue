@@ -21,12 +21,14 @@ class FoodCategory {
 class FoodPartner {
   final int id;
   final String businessName;
+  final String? address;
   final double? latitude;
   final double? longitude;
 
   FoodPartner({
     required this.id,
     required this.businessName,
+    this.address,
     this.latitude,
     this.longitude,
   });
@@ -35,6 +37,7 @@ class FoodPartner {
     return FoodPartner(
       id: json['id'],
       businessName: json['business_name'],
+      address: json['address'],
       latitude: (json['latitude'] as num?)?.toDouble(),
       longitude: (json['longitude'] as num?)?.toDouble(),
     );

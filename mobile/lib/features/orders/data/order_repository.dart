@@ -34,6 +34,23 @@ class OrderRepository {
     final response = await _apiClient.post('/orders/$id/cancel');
     return OrderModel.fromJson(response.data['data']);
   }
+
+  Future<void> submitReview({
+    required int orderId,
+    required int foodId,
+    required int rating,
+    String? comment,
+  }) async {
+    await _apiClient.post(
+      '/orders/$orderId/review',
+      data: {
+        'food_id': foodId,
+        'rating': rating,
+        if (comment != null && comment.trim().isNotEmpty)
+          'comment': comment.trim(),
+      },
+    );
+  }
 }
 
 final orderRepositoryProvider = Provider((ref) {

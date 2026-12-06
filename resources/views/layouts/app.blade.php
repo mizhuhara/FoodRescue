@@ -4,6 +4,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>@yield('title', 'FoodRescue — Selamatkan Makanan Sisa Menjelang Tutup')</title>
+    <link rel="icon" type="image/png" href="{{ asset('images/logo.png') }}">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -14,12 +15,7 @@
     <header class="sticky top-0 z-40 border-b border-stone-200 bg-white/95 backdrop-blur-sm">
         <div class="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
             <a href="{{ route('home') }}" class="flex items-center gap-2.5 shrink-0 focus:outline-none">
-                <span class="flex h-9 w-9 items-center justify-center rounded-lg bg-emerald-900 text-white">
-                    <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 3c-4.5 0-8 3.5-8 8 0 5.5 8 10 8 10s8-4.5 8-10c0-4.5-3.5-8-8-8Z"/>
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M9.5 11.5c1.5-2 4.5-2 5.5 0M12 11v4"/>
-                    </svg>
-                </span>
+                <img src="{{ asset('images/logo.png') }}" alt="FoodRescue" class="h-9 w-9 rounded-lg object-cover shadow-xs">
                 <div class="leading-tight">
                     <span class="block text-base font-extrabold tracking-tight text-stone-900">FoodRescue</span>
                     <span class="block text-[11px] font-medium text-stone-500">Hemat & Anti-Waste</span>
@@ -33,6 +29,9 @@
                 <a href="{{ route('home') }}#cara-kerja" class="hover:text-emerald-900 transition-colors">
                     Cara Kerja
                 </a>
+                <a href="{{ route('impact.index') }}" class="hover:text-emerald-900 transition-colors {{ request()->routeIs('impact.*') ? 'text-emerald-900 font-semibold' : '' }}">
+                    Dampak
+                </a>
                 @auth
                     @if (auth()->user()->role === \App\Enums\UserRole::Admin)
                         <a href="{{ route('admin.dashboard') }}" class="hover:text-emerald-900 transition-colors {{ request()->routeIs('admin.*') ? 'text-emerald-900 font-semibold' : '' }}">
@@ -43,6 +42,16 @@
                             Dashboard Restoran
                         </a>
                     @else
+                        @php $cartCount = array_sum(session('foodrescue_cart', [])); @endphp
+                        <a href="{{ route('cart.index') }}" class="inline-flex items-center gap-1 hover:text-emerald-900 transition-colors {{ request()->routeIs('cart.*') ? 'text-emerald-900 font-semibold' : '' }}">
+                            <span>Keranjang</span>
+                            @if ($cartCount > 0)
+                                <span class="rounded-full bg-emerald-900 px-1.5 py-0.5 text-[10px] font-bold text-white">{{ $cartCount }}</span>
+                            @endif
+                        </a>
+                        <a href="{{ route('favorites.index') }}" class="hover:text-emerald-900 transition-colors {{ request()->routeIs('favorites.*') ? 'text-emerald-900 font-semibold' : '' }}">
+                            Favorit
+                        </a>
                         <a href="{{ route('orders.index') }}" class="hover:text-emerald-900 transition-colors {{ request()->routeIs('orders.*') ? 'text-emerald-900 font-semibold' : '' }}">
                             Pesanan Saya
                         </a>
@@ -100,6 +109,9 @@
                 <a href="{{ route('home') }}#cara-kerja" class="rounded-lg px-3 py-2 hover:bg-stone-100">
                     Cara Kerja
                 </a>
+                <a href="{{ route('impact.index') }}" class="rounded-lg px-3 py-2 hover:bg-stone-100 {{ request()->routeIs('impact.*') ? 'bg-emerald-50 font-semibold text-emerald-900' : '' }}">
+                    Dampak
+                </a>
                 @auth
                     @if (auth()->user()->role === \App\Enums\UserRole::Admin)
                         <a href="{{ route('admin.dashboard') }}" class="rounded-lg px-3 py-2 hover:bg-stone-100 {{ request()->routeIs('admin.*') ? 'bg-emerald-50 font-semibold text-emerald-900' : '' }}">
@@ -110,6 +122,12 @@
                             Dashboard Restoran
                         </a>
                     @else
+                        <a href="{{ route('cart.index') }}" class="rounded-lg px-3 py-2 hover:bg-stone-100 {{ request()->routeIs('cart.*') ? 'bg-emerald-50 font-semibold text-emerald-900' : '' }}">
+                            Keranjang ({{ array_sum(session('foodrescue_cart', [])) }})
+                        </a>
+                        <a href="{{ route('favorites.index') }}" class="rounded-lg px-3 py-2 hover:bg-stone-100 {{ request()->routeIs('favorites.*') ? 'bg-emerald-50 font-semibold text-emerald-900' : '' }}">
+                            Favorit
+                        </a>
                         <a href="{{ route('orders.index') }}" class="rounded-lg px-3 py-2 hover:bg-stone-100 {{ request()->routeIs('orders.*') ? 'bg-emerald-50 font-semibold text-emerald-900' : '' }}">
                             Pesanan Saya
                         </a>

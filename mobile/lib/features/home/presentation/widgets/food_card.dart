@@ -1,17 +1,8 @@
 import 'package:flutter/material.dart';
 
-import '../../../shared/models/food_model.dart';
-
-String _currencyFormat(int amount) {
-  final s = amount.toString();
-  final buf = StringBuffer();
-  for (int i = 0; i < s.length; i++) {
-    buf.write(s[i]);
-    final remaining = s.length - i - 1;
-    if (remaining > 0 && remaining % 3 == 0) buf.write('.');
-  }
-  return 'Rp${buf.toString()}';
-}
+import '../../../../core/theme/app_theme.dart';
+import '../../../../core/utils/formatters.dart';
+import '../../../../shared/models/food_model.dart';
 
 class FoodCard extends StatelessWidget {
   final Food food;
@@ -25,6 +16,8 @@ class FoodCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isLowStock = food.stock <= 5;
+
     return Card(
       clipBehavior: Clip.antiAlias,
       child: InkWell(
@@ -32,115 +25,106 @@ class FoodCard extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            _FoodImage(image: food.image),
+            Expanded(
+              child: _FoodImage(
+                image: food.image,
+                categoryName: food.category?.name,
+                categorySlug: food.category?.slug,
+                discountPercent: food.discountPercent,
+                stock: food.stock,
+                isLowStock: isLowStock,
+              ),
+            ),
             Padding(
-              padding: EdgeInsets.all(12),
+              padding: const EdgeInsets.fromLTRB(11, 10, 11, 10),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
                 children: [
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Expanded(
-                        child: Text(
-                          food.name,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                                fontWeight: FontWeight.w600,
-                              ),
-                        ),
-                      ),
-                      Container(
-                        padding: EdgeInsets.symmetric(
-                          horizontal: 8,
-                          vertical: 2,
-                        ),
-                        decoration: BoxDecoration(
-                          color: Colors.green.withValues(alpha: 0.1),
-                          borderRadius: BorderRadius.circular(8),
-                        ),
-                        child: Text(
-                          '${food.discountPercent}% OFF',
-                          style: TextStyle(
-                            color: Colors.green,
-                            fontWeight: FontWeight.bold,
-                            fontSize: 11,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                  if (food.partner != null) ...[
-                    SizedBox(height: 4),
+                  if (food.partner != null)
                     Text(
                       food.partner!.businessName,
-                      style: Theme.of(context).textTheme.bodySmall,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w700,
+                        color: AppTheme.primaryGreen,
+                      ),
                     ),
-                  ],
-                  SizedBox(height: 8),
+                  const SizedBox(height: 2),
+                  Text(
+                    food.name,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontSize: 13.5,
+                      fontWeight: FontWeight.w700,
+                      color: AppTheme.darkText,
+                    ),
+                  ),
+                  const SizedBox(height: 5),
                   Row(
                     crossAxisAlignment: CrossAxisAlignment.baseline,
                     textBaseline: TextBaseline.alphabetic,
                     children: [
                       Text(
-                        _currencyFormat(food.rescuePrice),
-                        style: TextStyle(
-                          color: Theme.of(context).colorScheme.primary,
-                          fontWeight: FontWeight.bold,
-                          fontSize: 18,
+                        formatRupiah(food.rescuePrice),
+                        style: const TextStyle(
+                          color: AppTheme.darkText,
+                          fontWeight: FontWeight.w800,
+                          fontSize: 14.5,
                         ),
                       ),
-                      SizedBox(width: 8),
-                      Text(
-                        _currencyFormat(food.originalPrice),
-                        style: TextStyle(
-                          color: Colors.grey,
-                          decoration: TextDecoration.lineThrough,
-                          fontSize: 12,
+                      const SizedBox(width: 5),
+                      Flexible(
+                        child: Text(
+                          formatRupiah(food.originalPrice),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            color: Color(0xFFA8A29E),
+                            decoration: TextDecoration.lineThrough,
+                            fontSize: 10.5,
+                          ),
                         ),
                       ),
                     ],
                   ),
-                  SizedBox(height: 8),
-                  Row(
-                    children: [
-                      Icon(
-                        Icons.schedule,
-                        size: 14,
-                        color: Colors.grey[600],
-                      ),
-                      SizedBox(width: 4),
-                      Text(
-                        'Pickup ${food.pickupStart} - ${food.pickupEnd}',
-                        style: Theme.of(context).textTheme.bodySmall,
-                      ),
-                    ],
-                  ),
-                  SizedBox(height: 4),
-                  Row(
-                    children: [
-                      Icon(
-                        Icons.inventory_2_outlined,
-                        size: 14,
-                        color: food.stock <= 5 ? Colors.orange : Colors.grey[600],
-                      ),
-                      SizedBox(width: 4),
-                      Text(
-                        food.stock <= 5
-                            ? 'Only ${food.stock} left'
-                            : '${food.stock} available',
-                        style: food.stock <= 5
-                            ? TextStyle(
-                                color: Colors.orange,
-                                fontWeight: FontWeight.w500,
-                                fontSize: 12,
-                              )
-                            : Theme.of(context).textTheme.bodySmall,
-                      ),
-                    ],
+                  const SizedBox(height: 7),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 7,
+                      vertical: 3.5,
+                    ),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFFFFBEB),
+                      borderRadius: BorderRadius.circular(7),
+                      border: Border.all(color: const Color(0xFFFDE68A)),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(
+                          Icons.schedule_rounded,
+                          size: 12,
+                          color: Color(0xFF92400E),
+                        ),
+                        const SizedBox(width: 4),
+                        Flexible(
+                          child: Text(
+                            '${formatShortTime(food.pickupStart)}–${formatShortTime(food.pickupEnd)}',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              fontSize: 10.5,
+                              fontWeight: FontWeight.w700,
+                              color: Color(0xFF92400E),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ],
               ),
@@ -154,39 +138,152 @@ class FoodCard extends StatelessWidget {
 
 class _FoodImage extends StatelessWidget {
   final String? image;
+  final String? categoryName;
+  final String? categorySlug;
+  final int discountPercent;
+  final int stock;
+  final bool isLowStock;
 
-  const _FoodImage({this.image});
+  const _FoodImage({
+    this.image,
+    this.categoryName,
+    this.categorySlug,
+    required this.discountPercent,
+    required this.stock,
+    required this.isLowStock,
+  });
+
+  (List<Color> colors, Color iconColor, IconData icon) _categoryVisual() {
+    final slug = (categorySlug ?? categoryName ?? '').toLowerCase();
+    if (slug.contains('roti') || slug.contains('kue') || slug.contains('bakery')) {
+      return (
+        const [Color(0xFFFEF3C7), Color(0xFFFFEDD5)],
+        const Color(0xFFB45309),
+        Icons.bakery_dining_rounded,
+      );
+    }
+    if (slug.contains('manisan') || slug.contains('dessert')) {
+      return (
+        const [Color(0xFFFFE4E6), Color(0xFFFCE7F3)],
+        const Color(0xFFBE123C),
+        Icons.cake_rounded,
+      );
+    }
+    if (slug.contains('camilan') || slug.contains('snack')) {
+      return (
+        const [Color(0xFFFEF9C3), Color(0xFFFEF3C7)],
+        const Color(0xFFA16207),
+        Icons.cookie_rounded,
+      );
+    }
+    return (
+      const [Color(0xFFD1FAE5), Color(0xFFECFDF5)],
+      AppTheme.primaryGreen,
+      Icons.rice_bowl_rounded,
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
-    return AspectRatio(
-      aspectRatio: 16 / 9,
-      child: Container(
-        color: Colors.grey[200],
-        child: image == null
-            ? _buildPlaceholder()
-            : Image.network(
-                image!,
-                fit: BoxFit.cover,
-                errorBuilder: (context, error, stackTrace) =>
-                    _buildPlaceholder(),
-                loadingBuilder: (context, child, progress) {
-                  if (progress == null) return child;
-                  return Center(
-                    child: CircularProgressIndicator(strokeWidth: 2),
-                  );
-                },
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        if (image == null || image!.isEmpty)
+          _buildPlaceholder()
+        else
+          Image.network(
+            image!,
+            fit: BoxFit.cover,
+            cacheWidth: 480,
+            errorBuilder: (_, _, _) => _buildPlaceholder(),
+            loadingBuilder: (_, child, progress) {
+              if (progress == null) return child;
+              return const Center(
+                child: CircularProgressIndicator(strokeWidth: 2),
+              );
+            },
+          ),
+        Positioned(
+          top: 8,
+          left: 8,
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+            decoration: BoxDecoration(
+              color: AppTheme.discountRose,
+              borderRadius: BorderRadius.circular(6),
+            ),
+            child: Text(
+              '-$discountPercent%',
+              style: const TextStyle(
+                color: Colors.white,
+                fontWeight: FontWeight.w800,
+                fontSize: 10.5,
               ),
-      ),
+            ),
+          ),
+        ),
+        Positioned(
+          top: 8,
+          right: 8,
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+            decoration: BoxDecoration(
+              color: isLowStock
+                  ? const Color(0xFFD97706)
+                  : AppTheme.darkText.withValues(alpha: 0.78),
+              borderRadius: BorderRadius.circular(6),
+            ),
+            child: Text(
+              'Sisa $stock',
+              style: const TextStyle(
+                color: Colors.white,
+                fontWeight: FontWeight.w700,
+                fontSize: 10,
+              ),
+            ),
+          ),
+        ),
+      ],
     );
   }
 
   Widget _buildPlaceholder() {
-    return Center(
-      child: Icon(
-        Icons.restaurant,
-        size: 48,
-        color: Colors.grey[400],
+    final (colors, iconColor, icon) = _categoryVisual();
+    return Container(
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: colors,
+        ),
+      ),
+      child: Center(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              padding: const EdgeInsets.all(10),
+              decoration: BoxDecoration(
+                color: Colors.white.withValues(alpha: 0.78),
+                shape: BoxShape.circle,
+              ),
+              child: Icon(icon, size: 26, color: iconColor),
+            ),
+            if (categoryName != null && categoryName!.isNotEmpty) ...[
+              const SizedBox(height: 6),
+              Text(
+                categoryName!,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: 10.5,
+                  fontWeight: FontWeight.w700,
+                  color: iconColor,
+                ),
+              ),
+            ],
+          ],
+        ),
       ),
     );
   }

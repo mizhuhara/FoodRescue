@@ -28,6 +28,40 @@ class FoodRescueApp extends ConsumerWidget {
       theme: AppTheme.lightTheme,
       routerConfig: router,
       debugShowCheckedModeBanner: false,
+      builder: (context, child) {
+        if (child == null) return const SizedBox.shrink();
+        return LayoutBuilder(
+          builder: (context, constraints) {
+            if (constraints.maxWidth <= 500) {
+              return child;
+            }
+            return ColoredBox(
+              color: const Color(0xFFEAE7E1),
+              child: Center(
+                child: Container(
+                  width: 430,
+                  height: constraints.maxHeight,
+                  decoration: BoxDecoration(
+                    color: AppTheme.lightBg,
+                    border: const Border.symmetric(
+                      vertical: BorderSide(color: Color(0xFFD6D3CD)),
+                    ),
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.black.withValues(alpha: 0.08),
+                        blurRadius: 28,
+                        offset: const Offset(0, 8),
+                      ),
+                    ],
+                  ),
+                  clipBehavior: Clip.antiAlias,
+                  child: child,
+                ),
+              ),
+            );
+          },
+        );
+      },
     );
   }
 }

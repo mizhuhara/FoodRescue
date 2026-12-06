@@ -93,7 +93,7 @@ class CustomerImpact {
 class ImpactRepository {
   final ApiClient _apiClient;
 
-  ImpactRepository({required ApiClient apiClient}) : _apiClient = apiClient;
+  ImpactRepository(this._apiClient);
 
   Future<CustomerImpact> getCustomerImpact() async {
     final response = await _apiClient.get('/impact');
@@ -104,7 +104,7 @@ class ImpactRepository {
 }
 
 final impactRepositoryProvider = Provider<ImpactRepository>((ref) {
-  return ImpactRepository(apiClient: ref.watch(apiClientProvider));
+  return ImpactRepository(ref.watch(apiClientProvider));
 });
 
 final customerImpactProvider =

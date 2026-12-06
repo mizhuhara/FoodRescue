@@ -2,19 +2,20 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../../core/theme/app_theme.dart';
 import '../../domain/auth_notifier.dart';
 import '../widgets/auth_text_field.dart';
 
 class LoginScreen extends ConsumerStatefulWidget {
-  const LoginScreen({Key? key}) : super(key: key);
+  const LoginScreen({super.key});
 
   @override
   ConsumerState<LoginScreen> createState() => _LoginScreenState();
 }
 
 class _LoginScreenState extends ConsumerState<LoginScreen> {
-  late TextEditingController _emailController;
-  late TextEditingController _passwordController;
+  late final TextEditingController _emailController;
+  late final TextEditingController _passwordController;
   bool _obscurePassword = true;
 
   @override
@@ -38,6 +39,11 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
         );
   }
 
+  void _fillDemo() {
+    _emailController.text = 'customer@foodrescue.test';
+    _passwordController.text = 'password';
+  }
+
   @override
   Widget build(BuildContext context) {
     final authState = ref.watch(authNotifierProvider);
@@ -55,78 +61,145 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
 
     return Scaffold(
       body: SafeArea(
-        child: SingleChildScrollView(
-          child: Padding(
-            padding: EdgeInsets.all(24),
+        child: Center(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(24),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                SizedBox(height: 48),
-                Text(
-                  'FoodRescue',
-                  style: Theme.of(context).textTheme.headlineLarge,
-                  textAlign: TextAlign.center,
-                ),
-                SizedBox(height: 8),
-                Text(
-                  'Save Food. Save Money.',
-                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                        color: Colors.grey[600],
-                      ),
-                  textAlign: TextAlign.center,
-                ),
-                SizedBox(height: 48),
-                Text(
-                  'Login',
-                  style: Theme.of(context).textTheme.headlineSmall,
-                ),
-                SizedBox(height: 24),
-                AuthTextField(
-                  controller: _emailController,
-                  label: 'Email',
-                  hint: 'Enter your email',
-                  keyboardType: TextInputType.emailAddress,
-                  enabled: !authState.isLoading,
-                ),
-                SizedBox(height: 16),
-                AuthTextField(
-                  controller: _passwordController,
-                  label: 'Password',
-                  hint: 'Enter your password',
-                  obscureText: _obscurePassword,
-                  enabled: !authState.isLoading,
-                  suffixIcon: GestureDetector(
-                    onTap: () {
-                      setState(() => _obscurePassword = !_obscurePassword);
-                    },
-                    child: Icon(
-                      _obscurePassword
-                          ? Icons.visibility_off
-                          : Icons.visibility,
+                Center(
+                  child: Container(
+                    width: 60,
+                    height: 60,
+                    decoration: BoxDecoration(
+                      color: AppTheme.primaryGreen,
+                      borderRadius: BorderRadius.circular(16),
+                    ),
+                    child: const Icon(
+                      Icons.eco_rounded,
+                      color: Colors.white,
+                      size: 32,
                     ),
                   ),
                 ),
-                SizedBox(height: 24),
-                ElevatedButton(
-                  onPressed: authState.isLoading ? null : _login,
-                  child: authState.isLoading
-                      ? SizedBox(
-                          height: 20,
-                          width: 20,
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2,
-                          ),
-                        )
-                      : Text('Login'),
+                const SizedBox(height: 16),
+                const Text(
+                  'FoodRescue',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontSize: 26,
+                    fontWeight: FontWeight.w800,
+                    color: AppTheme.darkText,
+                    letterSpacing: -0.5,
+                  ),
                 ),
-                SizedBox(height: 16),
+                const SizedBox(height: 4),
+                const Text(
+                  'Selamatkan makanan enak menjelang tutup,\nhemat hingga 70% setiap hari.',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontSize: 13,
+                    color: AppTheme.mutedText,
+                    height: 1.4,
+                  ),
+                ),
+                const SizedBox(height: 28),
+                Container(
+                  padding: const EdgeInsets.all(20),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(20),
+                    border: Border.all(color: AppTheme.borderStone),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      const Text(
+                        'Masuk Akun',
+                        style: TextStyle(
+                          fontSize: 18,
+                          fontWeight: FontWeight.w800,
+                          color: AppTheme.darkText,
+                        ),
+                      ),
+                      const SizedBox(height: 18),
+                      AuthTextField(
+                        controller: _emailController,
+                        label: 'Email',
+                        hint: 'nama@email.com',
+                        keyboardType: TextInputType.emailAddress,
+                        enabled: !authState.isLoading,
+                      ),
+                      const SizedBox(height: 14),
+                      AuthTextField(
+                        controller: _passwordController,
+                        label: 'Kata Sandi',
+                        hint: 'Masukkan kata sandi',
+                        obscureText: _obscurePassword,
+                        enabled: !authState.isLoading,
+                        suffixIcon: GestureDetector(
+                          onTap: () {
+                            setState(
+                              () => _obscurePassword = !_obscurePassword,
+                            );
+                          },
+                          child: Icon(
+                            _obscurePassword
+                                ? Icons.visibility_off_outlined
+                                : Icons.visibility_outlined,
+                            size: 20,
+                            color: AppTheme.mutedText,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 20),
+                      ElevatedButton(
+                        onPressed: authState.isLoading ? null : _login,
+                        child: authState.isLoading
+                            ? const SizedBox(
+                                height: 20,
+                                width: 20,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                  color: Colors.white,
+                                ),
+                              )
+                            : const Text('Masuk'),
+                      ),
+                      const SizedBox(height: 12),
+                      OutlinedButton.icon(
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: AppTheme.primaryGreen,
+                          side: const BorderSide(color: AppTheme.borderStone),
+                          padding: const EdgeInsets.symmetric(vertical: 11),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                        ),
+                        onPressed: authState.isLoading ? null : _fillDemo,
+                        icon: const Icon(Icons.flash_on_rounded, size: 16),
+                        label: const Text(
+                          'Isi Akun Demo Pembeli',
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 18),
                 Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    Text("Don't have an account? "),
+                    const Text(
+                      'Belum punya akun?',
+                      style: TextStyle(fontSize: 13, color: AppTheme.mutedText),
+                    ),
                     TextButton(
                       onPressed: () => context.go('/register'),
-                      child: Text('Register'),
+                      child: const Text('Daftar Sekarang'),
                     ),
                   ],
                 ),

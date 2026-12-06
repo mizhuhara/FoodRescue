@@ -25,6 +25,8 @@ class StorePartnerProfileRequest extends FormRequest
             'latitude' => ['required', 'numeric', 'between:-90,90'],
             'longitude' => ['required', 'numeric', 'between:-180,180'],
             'logo' => ['nullable', File::image()->max('2MB')],
+            'opening_time' => ['nullable', 'date_format:H:i'],
+            'closing_time' => ['nullable', 'date_format:H:i', 'after:opening_time'],
         ];
     }
 }

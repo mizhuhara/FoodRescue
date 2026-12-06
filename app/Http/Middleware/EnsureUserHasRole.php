@@ -22,11 +22,15 @@ class EnsureUserHasRole
         );
 
         if ($user === null || ! in_array($user->role, array_map(fn (string $role) => UserRole::from(strtoupper($role)), $allowed), true)) {
-            return response()->json([
-                'success' => false,
-                'message' => 'This action is unauthorized.',
-                'data' => [],
-            ], 403);
+            if ($request->is('api/*') || $request->expectsJson()) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'This action is unauthorized.',
+                    'data' => [],
+                ], 403);
+            }
+
+            abort(403, 'Anda tidak memiliki akses ke halaman ini.');
         }
 
         return $next($request);

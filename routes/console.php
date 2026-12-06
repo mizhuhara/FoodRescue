@@ -11,3 +11,7 @@ Artisan::command('inspire', function () {
 Schedule::command('orders:expire')
     ->everyFiveMinutes()
     ->withoutOverlapping();
+
+Schedule::command('foods:expire')
+    ->everyFiveMinutes()
+    ->withoutOverlapping();

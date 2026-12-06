@@ -20,6 +20,8 @@ class PartnerResource extends JsonResource
             'id' => $partner->id,
             'business_name' => $partner->business_name,
             'logo' => $partner->logo,
+            'opening_time' => $partner->opening_time,
+            'closing_time' => $partner->closing_time,
             'address' => $partner->address,
             'latitude' => $partner->latitude,
             'longitude' => $partner->longitude,

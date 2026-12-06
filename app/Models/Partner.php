@@ -21,6 +21,8 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
     'latitude',
     'longitude',
     'logo',
+    'opening_time',
+    'closing_time',
     'status',
     'verified_at',
 ])]

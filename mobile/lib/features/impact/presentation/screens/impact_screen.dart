@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/theme/app_theme.dart';
@@ -7,6 +8,26 @@ import '../../data/impact_repository.dart';
 
 class ImpactScreen extends ConsumerWidget {
   const ImpactScreen({super.key});
+
+  static const _channel = MethodChannel('id.foodrescue/maps');
+
+  Future<void> _shareImpact(BuildContext context, CustomerImpact impact) async {
+    final text =
+        '🌿 Saya sudah menyelamatkan ${impact.foodRescued} porsi makanan di FoodRescue Bali '
+        '(Level ${impact.level}), hemat ${formatRupiah(impact.moneySaved)}, dan mencegah '
+        '${impact.co2SavedKg.toStringAsFixed(1)} kg emisi CO₂! Yuk ikut selamatkan makanan enak menjelang tutup.';
+
+    try {
+      await _channel.invokeMethod<bool>('shareText', {'text': text});
+    } on Object {
+      await Clipboard.setData(ClipboardData(text: text));
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Teks dampak disalin ke clipboard!')),
+        );
+      }
+    }
+  }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -92,6 +113,26 @@ class ImpactScreen extends ConsumerWidget {
                     Text(
                       'Selamatkan ${(impact.nextLevelTarget - impact.foodRescued).clamp(0, impact.nextLevelTarget)} porsi lagi untuk naik level.',
                       style: const TextStyle(color: Colors.white70, fontSize: 11),
+                    ),
+                    const SizedBox(height: 14),
+                    SizedBox(
+                      width: double.infinity,
+                      child: ElevatedButton.icon(
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: const Color(0xFFFBBF24),
+                          foregroundColor: const Color(0xFF1C1917),
+                          padding: const EdgeInsets.symmetric(vertical: 10),
+                        ),
+                        onPressed: () => _shareImpact(context, impact),
+                        icon: const Icon(Icons.share_rounded, size: 17),
+                        label: const Text(
+                          'Bagikan Dampak & Hemat Saya',
+                          style: TextStyle(
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                      ),
                     ),
                   ],
                 ),

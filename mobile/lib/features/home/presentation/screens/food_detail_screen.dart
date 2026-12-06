@@ -1,5 +1,6 @@
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -60,6 +61,29 @@ class _FoodDetailScreenState extends ConsumerState<FoodDetailScreen> {
       setState(() => _food = null);
     } finally {
       if (mounted) setState(() => _loading = false);
+    }
+  }
+
+  static const _mapsChannel = MethodChannel('id.foodrescue/maps');
+
+  Future<void> _openGoogleMaps(FoodPartner partner) async {
+    final url = (partner.googleMapsUrl != null &&
+            partner.googleMapsUrl!.isNotEmpty)
+        ? partner.googleMapsUrl!
+        : (partner.latitude != null && partner.longitude != null)
+            ? 'https://www.google.com/maps/dir/?api=1&destination=${partner.latitude},${partner.longitude}'
+            : 'https://www.google.com/maps/search/?api=1&query=${Uri.encodeComponent('${partner.businessName} ${partner.address ?? 'Bali'}')}';
+
+    try {
+      await _mapsChannel.invokeMethod<bool>('openUrl', {'url': url});
+    } on Object {
+      await Clipboard.setData(ClipboardData(text: url));
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Link Google Maps disalin ke clipboard.'),
+        ),
+      );
     }
   }
 
@@ -309,43 +333,69 @@ class _FoodDetailScreenState extends ConsumerState<FoodDetailScreen> {
                         borderRadius: BorderRadius.circular(14),
                         border: Border.all(color: AppTheme.borderStone),
                       ),
-                      child: Row(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          Container(
-                            width: 42,
-                            height: 42,
-                            decoration: BoxDecoration(
-                              color: const Color(0xFFECFDF5),
-                              borderRadius: BorderRadius.circular(10),
-                            ),
-                            child: const Icon(
-                              Icons.storefront_rounded,
-                              color: AppTheme.primaryGreen,
-                            ),
-                          ),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  food.partner!.businessName,
-                                  style: const TextStyle(
-                                    fontWeight: FontWeight.w700,
-                                    fontSize: 14,
-                                  ),
+                          Row(
+                            children: [
+                              Container(
+                                width: 42,
+                                height: 42,
+                                decoration: BoxDecoration(
+                                  color: const Color(0xFFECFDF5),
+                                  borderRadius: BorderRadius.circular(10),
                                 ),
-                                if (food.partner!.address != null)
-                                  Text(
-                                    food.partner!.address!,
-                                    maxLines: 2,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: const TextStyle(
-                                      fontSize: 12,
-                                      color: AppTheme.mutedText,
+                                child: const Icon(
+                                  Icons.storefront_rounded,
+                                  color: AppTheme.primaryGreen,
+                                ),
+                              ),
+                              const SizedBox(width: 12),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      food.partner!.businessName,
+                                      style: const TextStyle(
+                                        fontWeight: FontWeight.w700,
+                                        fontSize: 14,
+                                      ),
                                     ),
-                                  ),
-                              ],
+                                    if (food.partner!.address != null)
+                                      Text(
+                                        food.partner!.address!,
+                                        maxLines: 2,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: const TextStyle(
+                                          fontSize: 12,
+                                          color: AppTheme.mutedText,
+                                        ),
+                                      ),
+                                  ],
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 12),
+                          OutlinedButton.icon(
+                            style: OutlinedButton.styleFrom(
+                              foregroundColor: AppTheme.primaryGreen,
+                              backgroundColor: const Color(0xFFECFDF5),
+                              side: const BorderSide(color: Color(0xFFA7F3D0)),
+                              padding: const EdgeInsets.symmetric(vertical: 10),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(10),
+                              ),
+                            ),
+                            onPressed: () => _openGoogleMaps(food.partner!),
+                            icon: const Icon(Icons.map_outlined, size: 18),
+                            label: const Text(
+                              'Buka Lokasi di Google Maps',
+                              style: TextStyle(
+                                fontSize: 12.5,
+                                fontWeight: FontWeight.w700,
+                              ),
                             ),
                           ),
                         ],

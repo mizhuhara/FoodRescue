@@ -77,7 +77,11 @@
                 {{-- Restaurant Info --}}
                 <div class="rounded-2xl border border-stone-200 bg-white p-6">
                     <p class="text-xs font-bold uppercase tracking-wider text-stone-500">Lokasi Pengambilan (Restoran)</p>
-                    <h2 class="mt-2 text-lg font-bold text-stone-900">{{ $food->partner?->business_name }}</h2>
+                    <h2 class="mt-2 text-lg font-bold text-stone-900">
+                        <a href="{{ route('partners.show', $food->partner) }}" class="hover:text-emerald-900 hover:underline">
+                            {{ $food->partner?->business_name }}
+                        </a>
+                    </h2>
                     @if ($food->partner?->description)
                         <p class="mt-1 text-sm text-stone-600">{{ $food->partner->description }}</p>
                     @endif
@@ -92,15 +96,15 @@
                             <span>Jam Buka: <strong class="text-stone-900">{{ substr((string) $food->partner->opening_time, 0, 5) }} – {{ substr((string) $food->partner->closing_time, 0, 5) }}</strong></span>
                         @endif
                     </div>
-                    @if ($food->partner?->latitude && $food->partner?->longitude)
+                    @if ($food->partner?->maps_url)
                         <div class="mt-4">
                             <a
-                                href="https://www.google.com/maps/dir/?api=1&destination={{ $food->partner->latitude }},{{ $food->partner->longitude }}"
+                                href="{{ $food->partner->maps_url }}"
                                 target="_blank"
                                 rel="noopener noreferrer"
                                 class="inline-flex items-center gap-1.5 rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 py-2 text-xs font-bold text-emerald-900 hover:bg-emerald-100 transition-colors"
                             >
-                                📍 Buka Rute ke Restoran di Google Maps &rarr;
+                                📍 Buka Lokasi di Google Maps &rarr;
                             </a>
                         </div>
                     @endif

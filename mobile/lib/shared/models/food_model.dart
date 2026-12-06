@@ -24,6 +24,7 @@ class FoodPartner {
   final String? address;
   final double? latitude;
   final double? longitude;
+  final String? googleMapsUrl;
 
   FoodPartner({
     required this.id,
@@ -31,6 +32,7 @@ class FoodPartner {
     this.address,
     this.latitude,
     this.longitude,
+    this.googleMapsUrl,
   });
 
   factory FoodPartner.fromJson(Map<String, dynamic> json) {
@@ -40,6 +42,7 @@ class FoodPartner {
       address: json['address'],
       latitude: (json['latitude'] as num?)?.toDouble(),
       longitude: (json['longitude'] as num?)?.toDouble(),
+      googleMapsUrl: json['google_maps_url']?.toString(),
     );
   }
 }

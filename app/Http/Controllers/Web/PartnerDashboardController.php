@@ -14,6 +14,7 @@ use App\Models\Partner;
 use App\Services\OrderService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rules\File;
@@ -124,6 +125,8 @@ class PartnerDashboardController extends Controller
             'status' => FoodStatus::Available,
         ]);
 
+        Cache::forget('web:home:stats');
+
         return back()->with('success', "Menu sisa \"{$validated['name']}\" berhasil dipublikasikan.");
     }
 
@@ -185,6 +188,7 @@ class PartnerDashboardController extends Controller
         }
 
         $food->update($validated);
+        Cache::forget('web:home:stats');
 
         return redirect()
             ->route('partner.dashboard')
@@ -206,6 +210,7 @@ class PartnerDashboardController extends Controller
         }
 
         $food->delete();
+        Cache::forget('web:home:stats');
 
         return back()->with('success', "Menu \"{$food->name}\" berhasil dihapus.");
     }

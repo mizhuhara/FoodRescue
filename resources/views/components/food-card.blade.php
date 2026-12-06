@@ -60,6 +60,11 @@
                     <span data-pickup-end="{{ $pickupEnd }}">Ambil {{ $pickupStart }}–{{ $pickupEnd }}</span>
                 @endif
             </span>
+            @if ($food->distance_km !== null)
+                <span class="inline-flex items-center rounded-lg bg-emerald-900/90 px-2 py-1 text-[11px] font-bold text-white shadow-xs">
+                    📍 {{ number_format((float) $food->distance_km, 1) }} km
+                </span>
+            @endif
         </div>
     </a>
 
@@ -67,9 +72,16 @@
     <div class="flex grow flex-col p-4">
         <div class="flex items-center justify-between gap-2 text-xs">
             <span class="truncate font-bold text-emerald-900">{{ $food->partner?->business_name }}</span>
-            <span class="shrink-0 rounded-md bg-stone-100 px-2 py-0.5 text-[10px] font-semibold text-stone-600">
-                {{ $food->category?->name }}
-            </span>
+            <div class="flex shrink-0 items-center gap-1.5">
+                @if ($food->reviews_avg_rating)
+                    <span class="inline-flex items-center gap-0.5 rounded-md bg-amber-50 px-1.5 py-0.5 text-[10px] font-bold text-amber-900">
+                        ★ {{ number_format((float) $food->reviews_avg_rating, 1) }}
+                    </span>
+                @endif
+                <span class="rounded-md bg-stone-100 px-2 py-0.5 text-[10px] font-semibold text-stone-600">
+                    {{ $food->category?->name }}
+                </span>
+            </div>
         </div>
 
         <h3 class="mt-1.5 line-clamp-1 text-[15px] font-extrabold leading-snug text-stone-900 group-hover:text-emerald-900 transition-colors">

@@ -4,9 +4,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../../core/location/location_provider.dart';
 import '../../../../core/theme/app_theme.dart';
+import '../../../../core/utils/formatters.dart';
 import '../../../../shared/models/food_model.dart';
 import '../../../auth/domain/auth_notifier.dart';
+import '../../../orders/domain/cart_notifier.dart';
 import '../../data/food_repository.dart';
 import '../widgets/food_card.dart';
 
@@ -17,19 +20,21 @@ class HomeScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final foods = ref.watch(foodsProvider);
     final user = ref.watch(currentUserProvider);
+    final location = ref.watch(locationProvider);
+    final cart = ref.watch(cartProvider);
 
     return Scaffold(
       appBar: AppBar(
         title: Row(
           children: [
-            Container(
-              width: 34,
-              height: 34,
-              decoration: BoxDecoration(
-                color: AppTheme.primaryGreen,
-                borderRadius: BorderRadius.circular(10),
+            ClipRRect(
+              borderRadius: BorderRadius.circular(10),
+              child: Image.asset(
+                'assets/images/logo.png',
+                width: 36,
+                height: 36,
+                fit: BoxFit.cover,
               ),
-              child: const Icon(Icons.eco_rounded, color: Colors.white, size: 20),
             ),
             const SizedBox(width: 10),
             Expanded(
@@ -46,12 +51,39 @@ class HomeScreen extends ConsumerWidget {
                       color: AppTheme.darkText,
                     ),
                   ),
-                  Text(
-                    'Selamat ${_greeting()} · Kuliner Hemat Bali',
-                    style: const TextStyle(
-                      fontSize: 11,
-                      fontWeight: FontWeight.w500,
-                      color: AppTheme.mutedText,
+                  GestureDetector(
+                    onTap: location.isLoading
+                        ? null
+                        : () {
+                            ref
+                                .read(locationProvider.notifier)
+                                .detectCurrentLocation();
+                            ref.read(foodSortProvider.notifier).state = 'nearest';
+                          },
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(
+                          Icons.location_on_rounded,
+                          size: 13,
+                          color: AppTheme.primaryGreen,
+                        ),
+                        const SizedBox(width: 2),
+                        Flexible(
+                          child: Text(
+                            location.isLoading
+                                ? 'Mendeteksi GPS...'
+                                : '${location.label} · Ketuk GPS',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w600,
+                              color: AppTheme.primaryGreen,
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                 ],
@@ -60,12 +92,15 @@ class HomeScreen extends ConsumerWidget {
           ],
         ),
       ),
-      body: RefreshIndicator(
-        onRefresh: () => ref.refresh(foodsProvider.future),
-        child: CustomScrollView(
+      body: Stack(
+        children: [
+          RefreshIndicator(
+            onRefresh: () => ref.refresh(foodsProvider.future),
+            child: CustomScrollView(
           slivers: [
             const SliverToBoxAdapter(child: _HeroBanner()),
             const SliverToBoxAdapter(child: _SearchAndSortBar()),
+            const SliverToBoxAdapter(child: _CategoryIconRow()),
             foods.when(
               data: (foodList) {
                 if (foodList.isEmpty) {
@@ -130,18 +165,193 @@ class HomeScreen extends ConsumerWidget {
                 ),
               ),
             ),
+            if (cart.isNotEmpty)
+              const SliverToBoxAdapter(child: SizedBox(height: 76)),
           ],
         ),
       ),
+          if (cart.isNotEmpty)
+            Positioned(
+              left: 16,
+              right: 16,
+              bottom: 12,
+              child: Material(
+                elevation: 4,
+                borderRadius: BorderRadius.circular(14),
+                color: AppTheme.primaryGreen,
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(14),
+                  onTap: () => context.push('/cart'),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 16,
+                      vertical: 12,
+                    ),
+                    child: Row(
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 3,
+                          ),
+                          decoration: BoxDecoration(
+                            color: Colors.white.withValues(alpha: 0.2),
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                          child: Text(
+                            '${cart.totalItems} item',
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontWeight: FontWeight.w800,
+                              fontSize: 12,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Text(
+                            cart.partner?.businessName ?? 'Keranjang',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontWeight: FontWeight.w700,
+                              fontSize: 13,
+                            ),
+                          ),
+                        ),
+                        Text(
+                          formatRupiah(cart.totalPrice),
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontWeight: FontWeight.w800,
+                            fontSize: 14,
+                          ),
+                        ),
+                        const SizedBox(width: 4),
+                        const Icon(
+                          Icons.chevron_right_rounded,
+                          color: Colors.white,
+                          size: 20,
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+        ],
+      ),
     );
   }
+}
 
-  String _greeting() {
-    final hour = DateTime.now().hour;
-    if (hour < 11) return 'Pagi';
-    if (hour < 15) return 'Siang';
-    if (hour < 18) return 'Sore';
-    return 'Malam';
+class _CategoryIconRow extends ConsumerWidget {
+  const _CategoryIconRow();
+
+  IconData _iconFor(String? slug, String name) {
+    final s = '${slug ?? ''} $name'.toLowerCase();
+    if (s.contains('seafood') || s.contains('grill')) {
+      return Icons.set_meal_rounded;
+    }
+    if (s.contains('roti') || s.contains('kue') || s.contains('bakery')) {
+      return Icons.bakery_dining_rounded;
+    }
+    if (s.contains('cafe') || s.contains('kopi') || s.contains('western')) {
+      return Icons.local_cafe_rounded;
+    }
+    if (s.contains('manisan') || s.contains('dessert')) {
+      return Icons.cake_rounded;
+    }
+    if (s.contains('camilan') || s.contains('snack')) {
+      return Icons.cookie_rounded;
+    }
+    return Icons.rice_bowl_rounded;
+  }
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final categoriesAsync = ref.watch(categoriesProvider);
+    final selectedId = ref.watch(foodCategoryIdProvider);
+
+    return categoriesAsync.when(
+      data: (categories) {
+        if (categories.isEmpty) return const SizedBox.shrink();
+        return SizedBox(
+          height: 86,
+          child: ListView.separated(
+            padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+            scrollDirection: Axis.horizontal,
+            itemCount: categories.length + 1,
+            separatorBuilder: (_, _) => const SizedBox(width: 12),
+            itemBuilder: (context, index) {
+              final isAll = index == 0;
+              final cat = isAll ? null : categories[index - 1];
+              final isSelected = isAll ? selectedId == null : selectedId == cat!.id;
+              final label = isAll ? 'Semua' : cat!.name;
+              final icon = isAll
+                  ? Icons.grid_view_rounded
+                  : _iconFor(cat!.slug, cat.name);
+
+              return GestureDetector(
+                onTap: () {
+                  ref.read(foodCategoryIdProvider.notifier).state =
+                      isAll ? null : cat!.id;
+                },
+                child: SizedBox(
+                  width: 64,
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      AnimatedContainer(
+                        duration: const Duration(milliseconds: 180),
+                        width: 48,
+                        height: 48,
+                        decoration: BoxDecoration(
+                          color: isSelected
+                              ? AppTheme.primaryGreen
+                              : Colors.white,
+                          shape: BoxShape.circle,
+                          border: Border.all(
+                            color: isSelected
+                                ? AppTheme.primaryGreen
+                                : AppTheme.borderStone,
+                          ),
+                        ),
+                        child: Icon(
+                          icon,
+                          size: 22,
+                          color: isSelected
+                              ? Colors.white
+                              : AppTheme.primaryGreen,
+                        ),
+                      ),
+                      const SizedBox(height: 5),
+                      Text(
+                        label,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          fontSize: 10.5,
+                          fontWeight:
+                              isSelected ? FontWeight.w800 : FontWeight.w600,
+                          color: isSelected
+                              ? AppTheme.primaryGreen
+                              : AppTheme.mutedText,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              );
+            },
+          ),
+        );
+      },
+      loading: () => const SizedBox.shrink(),
+      error: (_, _) => const SizedBox.shrink(),
+    );
   }
 }
 
@@ -397,6 +607,7 @@ class _SearchAndSortBarState extends ConsumerState<_SearchAndSortBar> {
   Timer? _debounce;
 
   static const _sorts = <(String, String)>[
+    ('nearest', '📍 Terdekat'),
     ('', 'Segera Tutup'),
     ('highest_discount', 'Diskon Terbesar'),
     ('cheapest', 'Termurah'),

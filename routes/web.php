@@ -11,6 +11,7 @@ use Illuminate\Support\Facades\Route;
 
 Route::get('/', [HomeController::class, 'index'])->name('home');
 Route::get('/foods/{food}', [HomeController::class, 'show'])->name('foods.show');
+Route::get('/restaurants/{partner}', [HomeController::class, 'partnerShow'])->name('partners.show');
 Route::get('/impact', [ImpactController::class, 'index'])->name('impact.index');
 
 Route::middleware('guest')->group(function (): void {
@@ -44,9 +45,11 @@ Route::middleware(['auth', 'role:PARTNER'])
     ->group(function (): void {
         Route::get('/', [PartnerDashboardController::class, 'index'])->name('dashboard');
         Route::patch('/hours', [PartnerDashboardController::class, 'updateHours'])->name('hours.update');
+        Route::patch('/profile', [PartnerDashboardController::class, 'updateProfile'])->name('profile.update');
         Route::post('/foods', [PartnerDashboardController::class, 'storeFood'])->name('foods.store');
         Route::get('/foods/{food}/edit', [PartnerDashboardController::class, 'editFood'])->name('foods.edit');
         Route::put('/foods/{food}', [PartnerDashboardController::class, 'updateFood'])->name('foods.update');
+        Route::post('/foods/{food}/reopen', [PartnerDashboardController::class, 'reopenFood'])->name('foods.reopen');
         Route::delete('/foods/{food}', [PartnerDashboardController::class, 'destroyFood'])->name('foods.destroy');
         Route::patch('/orders/{order}/status', [PartnerDashboardController::class, 'updateOrderStatus'])->name('orders.status');
         Route::post('/orders/{order}/pickup', [PartnerDashboardController::class, 'verifyPickup'])->name('orders.pickup');
@@ -60,4 +63,6 @@ Route::middleware(['auth', 'role:ADMIN'])
         Route::patch('/partners/{partner}/approve', [AdminDashboardController::class, 'approve'])->name('partners.approve');
         Route::patch('/partners/{partner}/reject', [AdminDashboardController::class, 'reject'])->name('partners.reject');
         Route::patch('/partners/{partner}/suspend', [AdminDashboardController::class, 'suspend'])->name('partners.suspend');
+        Route::post('/categories', [AdminDashboardController::class, 'storeCategory'])->name('categories.store');
+        Route::delete('/categories/{category}', [AdminDashboardController::class, 'destroyCategory'])->name('categories.destroy');
     });

@@ -27,9 +27,7 @@ class PartnerDashboardController extends Controller
 
     public function index(Request $request): View
     {
-        $partner = Partner::query()
-            ->where('user_id', $request->user()->id)
-            ->firstOrFail();
+        $partner = $this->partnerFor($request);
 
         $foods = $partner->foods()
             ->with('category')
@@ -71,9 +69,7 @@ class PartnerDashboardController extends Controller
 
     public function updateHours(Request $request): RedirectResponse
     {
-        $partner = Partner::query()
-            ->where('user_id', $request->user()->id)
-            ->firstOrFail();
+        $partner = $this->partnerFor($request);
 
         $validated = $request->validate([
             'opening_time' => ['required', 'date_format:H:i'],
@@ -87,11 +83,29 @@ class PartnerDashboardController extends Controller
         return back()->with('success', 'Jam operasional restoran berhasil diperbarui.');
     }
 
+    public function updateProfile(Request $request): RedirectResponse
+    {
+        $partner = $this->partnerFor($request);
+
+        $validated = $request->validate([
+            'business_name' => ['required', 'string', 'max:255'],
+            'description' => ['nullable', 'string', 'max:1000'],
+            'phone' => ['nullable', 'string', 'max:30'],
+            'address' => ['required', 'string', 'max:500'],
+            'latitude' => ['nullable', 'numeric', 'between:-90,90'],
+            'longitude' => ['nullable', 'numeric', 'between:-180,180'],
+            'google_maps_url' => ['nullable', 'url', 'max:1000'],
+        ]);
+
+        $partner->update($validated);
+        Cache::forget('web:home:stats');
+
+        return back()->with('success', 'Profil & lokasi restoran berhasil diperbarui.');
+    }
+
     public function storeFood(Request $request): RedirectResponse
     {
-        $partner = Partner::query()
-            ->where('user_id', $request->user()->id)
-            ->firstOrFail();
+        $partner = $this->partnerFor($request);
 
         if ($partner->status !== PartnerStatus::Approved) {
             return back()->with('error', 'Akun restoran belum disetujui admin sehingga belum dapat menambahkan menu.');
@@ -132,9 +146,7 @@ class PartnerDashboardController extends Controller
 
     public function editFood(Request $request, Food $food): View
     {
-        $partner = Partner::query()
-            ->where('user_id', $request->user()->id)
-            ->firstOrFail();
+        $partner = $this->partnerFor($request);
 
         if ($food->partner_id !== $partner->id) {
             abort(403);
@@ -150,9 +162,7 @@ class PartnerDashboardController extends Controller
 
     public function updateFood(Request $request, Food $food): RedirectResponse
     {
-        $partner = Partner::query()
-            ->where('user_id', $request->user()->id)
-            ->firstOrFail();
+        $partner = $this->partnerFor($request);
 
         if ($food->partner_id !== $partner->id) {
             abort(403);
@@ -197,9 +207,7 @@ class PartnerDashboardController extends Controller
 
     public function destroyFood(Request $request, Food $food): RedirectResponse
     {
-        $partner = Partner::query()
-            ->where('user_id', $request->user()->id)
-            ->firstOrFail();
+        $partner = $this->partnerFor($request);
 
         if ($food->partner_id !== $partner->id) {
             abort(403);
@@ -215,11 +223,35 @@ class PartnerDashboardController extends Controller
         return back()->with('success', "Menu \"{$food->name}\" berhasil dihapus.");
     }
 
+    public function reopenFood(Request $request, Food $food): RedirectResponse
+    {
+        $partner = $this->partnerFor($request);
+
+        if ($food->partner_id !== $partner->id) {
+            abort(403);
+        }
+
+        if ($partner->status !== PartnerStatus::Approved) {
+            return back()->with('error', 'Akun restoran belum disetujui admin.');
+        }
+
+        $validated = $request->validate([
+            'stock' => ['required', 'integer', 'min:1', 'max:500'],
+        ]);
+
+        $food->update([
+            'stock' => (int) $validated['stock'],
+            'status' => FoodStatus::Available,
+        ]);
+
+        Cache::forget('web:home:stats');
+
+        return back()->with('success', "Menu \"{$food->name}\" dibuka kembali dengan {$validated['stock']} porsi!");
+    }
+
     public function updateOrderStatus(Request $request, Order $order): RedirectResponse
     {
-        $partner = Partner::query()
-            ->where('user_id', $request->user()->id)
-            ->firstOrFail();
+        $partner = $this->partnerFor($request);
 
         if ($order->partner_id !== $partner->id) {
             abort(403);
@@ -246,9 +278,7 @@ class PartnerDashboardController extends Controller
 
     public function verifyPickup(Request $request, Order $order): RedirectResponse
     {
-        $partner = Partner::query()
-            ->where('user_id', $request->user()->id)
-            ->firstOrFail();
+        $partner = $this->partnerFor($request);
 
         if ($order->partner_id !== $partner->id) {
             abort(403);
@@ -265,5 +295,12 @@ class PartnerDashboardController extends Controller
         }
 
         return back()->with('success', "Pickup pesanan {$order->order_number} berhasil diverifikasi dan selesai.");
+    }
+
+    private function partnerFor(Request $request): Partner
+    {
+        return Partner::query()
+            ->where('user_id', $request->user()->id)
+            ->firstOrFail();
     }
 }

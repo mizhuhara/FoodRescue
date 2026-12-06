@@ -20,6 +20,7 @@ class ImpactScreen extends ConsumerWidget {
           child: ListView(
             padding: const EdgeInsets.all(16),
             children: [
+              // Level & Progress Hero Card
               Container(
                 padding: const EdgeInsets.all(20),
                 decoration: BoxDecoration(
@@ -29,48 +30,75 @@ class ImpactScreen extends ConsumerWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 8,
-                        vertical: 3,
-                      ),
-                      decoration: BoxDecoration(
-                        color: Colors.white.withValues(alpha: 0.16),
-                        borderRadius: BorderRadius.circular(20),
-                      ),
-                      child: const Text(
-                        'ANTI-FOOD WASTE',
-                        style: TextStyle(
-                          color: Colors.white,
-                          fontSize: 10,
-                          fontWeight: FontWeight.w800,
-                          letterSpacing: 0.5,
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 10,
+                            vertical: 4,
+                          ),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFFEF3C7),
+                            borderRadius: BorderRadius.circular(20),
+                          ),
+                          child: Text(
+                            impact.level.toUpperCase(),
+                            style: const TextStyle(
+                              color: Color(0xFF92400E),
+                              fontSize: 10,
+                              fontWeight: FontWeight.w800,
+                              letterSpacing: 0.4,
+                            ),
+                          ),
                         ),
-                      ),
+                        Text(
+                          '${impact.foodRescued} / ${impact.nextLevelTarget} porsi',
+                          style: const TextStyle(
+                            color: Colors.white70,
+                            fontSize: 12,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ],
                     ),
-                    const SizedBox(height: 10),
+                    const SizedBox(height: 12),
                     Text(
-                      '${impact.foodRescued} Porsi Terselamatkan',
+                      formatRupiah(impact.moneySaved),
                       style: const TextStyle(
                         color: Colors.white,
-                        fontSize: 24,
-                        fontWeight: FontWeight.w800,
-                        letterSpacing: -0.3,
+                        fontSize: 28,
+                        fontWeight: FontWeight.w900,
+                        letterSpacing: -0.5,
+                      ),
+                    ),
+                    const Text(
+                      'Total uang yang berhasil Anda hemat',
+                      style: TextStyle(color: Colors.white70, fontSize: 12.5),
+                    ),
+                    const SizedBox(height: 14),
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(6),
+                      child: LinearProgressIndicator(
+                        value: impact.progressRatio,
+                        minHeight: 7,
+                        backgroundColor: Colors.white.withValues(alpha: 0.2),
+                        valueColor: const AlwaysStoppedAnimation<Color>(
+                          Color(0xFFFBBF24),
+                        ),
                       ),
                     ),
                     const SizedBox(height: 6),
                     Text(
-                      'Estimasi ~${impact.estimatedCo2Kg.toStringAsFixed(1)} kg emisi CO₂ berhasil dicegah dari makanan yang Anda selamatkan.',
-                      style: const TextStyle(
-                        color: Colors.white70,
-                        fontSize: 13,
-                        height: 1.4,
-                      ),
+                      'Selamatkan ${(impact.nextLevelTarget - impact.foodRescued).clamp(0, impact.nextLevelTarget)} porsi lagi untuk naik level.',
+                      style: const TextStyle(color: Colors.white70, fontSize: 11),
                     ),
                   ],
                 ),
               ),
               const SizedBox(height: 16),
+
+              // 2x2 Environmental & Order Stats
               GridView.count(
                 shrinkWrap: true,
                 physics: const NeverScrollableScrollPhysics(),
@@ -80,35 +108,138 @@ class ImpactScreen extends ConsumerWidget {
                 childAspectRatio: 1.35,
                 children: [
                   _StatCard(
+                    icon: Icons.rice_bowl_outlined,
+                    label: 'Porsi Diselamatkan',
+                    value: '${impact.foodRescued} porsi',
+                  ),
+                  _StatCard(
+                    icon: Icons.eco_outlined,
+                    label: 'Emisi CO₂ Dicegah',
+                    value: '${impact.co2SavedKg.toStringAsFixed(1)} kg',
+                  ),
+                  _StatCard(
+                    icon: Icons.water_drop_outlined,
+                    label: 'Jejak Air Dihemat',
+                    value: '${impact.waterSavedLiters} L',
+                  ),
+                  _StatCard(
                     icon: Icons.shopping_bag_outlined,
                     label: 'Pesanan Selesai',
                     value: '${impact.ordersCompleted}',
                   ),
-                  _StatCard(
-                    icon: Icons.payments_outlined,
-                    label: 'Total Belanja',
-                    value: formatRupiah(impact.totalSpent),
-                  ),
-                  _StatCard(
-                    icon: Icons.star_outline_rounded,
-                    label: 'Rata-rata Ulasan',
-                    value: impact.avgRating > 0
-                        ? '${impact.avgRating.toStringAsFixed(1)} / 5'
-                        : '-',
-                  ),
-                  _StatCard(
-                    icon: Icons.eco_outlined,
-                    label: 'CO₂ Dicegah',
-                    value: '${impact.estimatedCo2Kg.toStringAsFixed(1)} kg',
-                  ),
                 ],
+              ),
+              const SizedBox(height: 18),
+
+              // Community Impact Card
+              Container(
+                padding: const EdgeInsets.all(16),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(color: AppTheme.borderStone),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Row(
+                      children: [
+                        Icon(
+                          Icons.public_rounded,
+                          size: 18,
+                          color: AppTheme.primaryGreen,
+                        ),
+                        SizedBox(width: 6),
+                        Text(
+                          'Dampak Komunitas FoodRescue Bali',
+                          style: TextStyle(
+                            fontSize: 13.5,
+                            fontWeight: FontWeight.w800,
+                            color: AppTheme.darkText,
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 12),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: _MiniMetric(
+                            value: '${impact.community.totalPortionsRescued}',
+                            label: 'Porsi Selamat',
+                          ),
+                        ),
+                        Expanded(
+                          child: _MiniMetric(
+                            value:
+                                '${impact.community.totalCo2SavedKg.toStringAsFixed(0)} kg',
+                            label: 'CO₂ Dicegah',
+                          ),
+                        ),
+                        Expanded(
+                          child: _MiniMetric(
+                            value: '${impact.community.totalPartners}',
+                            label: 'Restoran Mitra',
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
               ),
             ],
           ),
         ),
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (err, _) => Center(child: Text('Gagal memuat dampak: $err')),
+        error: (err, _) => Center(
+          child: Padding(
+            padding: const EdgeInsets.all(24),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  'Gagal memuat dampak: $err',
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(fontSize: 13, color: AppTheme.mutedText),
+                ),
+                const SizedBox(height: 12),
+                ElevatedButton(
+                  onPressed: () => ref.invalidate(customerImpactProvider),
+                  child: const Text('Coba Lagi'),
+                ),
+              ],
+            ),
+          ),
+        ),
       ),
+    );
+  }
+}
+
+class _MiniMetric extends StatelessWidget {
+  final String value;
+  final String label;
+
+  const _MiniMetric({required this.value, required this.label});
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          value,
+          style: const TextStyle(
+            fontSize: 16,
+            fontWeight: FontWeight.w800,
+            color: AppTheme.primaryGreen,
+          ),
+        ),
+        Text(
+          label,
+          style: const TextStyle(fontSize: 11, color: AppTheme.mutedText),
+        ),
+      ],
     );
   }
 }

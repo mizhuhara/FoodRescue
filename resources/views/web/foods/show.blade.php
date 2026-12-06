@@ -47,9 +47,26 @@
                             </span>
                         </div>
 
-                        <h1 class="mt-4 text-2xl font-extrabold tracking-tight text-stone-900 sm:text-3xl">
-                            {{ $food->name }}
-                        </h1>
+                        <div class="mt-4 flex flex-wrap items-start justify-between gap-3">
+                            <h1 class="text-2xl font-extrabold tracking-tight text-stone-900 sm:text-3xl">
+                                {{ $food->name }}
+                            </h1>
+                            @auth
+                                <form method="POST" action="{{ route('favorites.toggle', $food) }}">
+                                    @csrf
+                                    <button type="submit" class="inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-bold transition-colors cursor-pointer {{ $isFavorited ? 'border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-100' : 'border-stone-200 bg-white text-stone-700 hover:bg-stone-50' }}">
+                                        <span>{{ $isFavorited ? '♥ Tersimpan' : '♡ Simpan Favorit' }}</span>
+                                    </button>
+                                </form>
+                            @endauth
+                        </div>
+
+                        @if ($food->reviews_avg_rating)
+                            <p class="mt-1.5 text-xs font-bold text-amber-800">
+                                ★ {{ number_format((float) $food->reviews_avg_rating, 1) }} / 5.0
+                                <span class="font-medium text-stone-500">({{ $food->reviews_count }} ulasan pembeli)</span>
+                            </p>
+                        @endif
 
                         <p class="mt-3 text-sm leading-relaxed text-stone-600">
                             {{ $food->description ?: 'Makanan sisa harian berkualitas dari restoran mitra, siap diambil sebelum jam tutup.' }}
@@ -75,6 +92,48 @@
                             <span>Jam Buka: <strong class="text-stone-900">{{ substr((string) $food->partner->opening_time, 0, 5) }} – {{ substr((string) $food->partner->closing_time, 0, 5) }}</strong></span>
                         @endif
                     </div>
+                    @if ($food->partner?->latitude && $food->partner?->longitude)
+                        <div class="mt-4">
+                            <a
+                                href="https://www.google.com/maps/dir/?api=1&destination={{ $food->partner->latitude }},{{ $food->partner->longitude }}"
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                class="inline-flex items-center gap-1.5 rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 py-2 text-xs font-bold text-emerald-900 hover:bg-emerald-100 transition-colors"
+                            >
+                                📍 Buka Rute ke Restoran di Google Maps &rarr;
+                            </a>
+                        </div>
+                    @endif
+                </div>
+
+                {{-- Customer Reviews --}}
+                <div class="rounded-2xl border border-stone-200 bg-white p-6">
+                    <div class="flex items-center justify-between gap-2">
+                        <p class="text-xs font-bold uppercase tracking-wider text-stone-500">Ulasan Pembeli</p>
+                        @if ($food->reviews_avg_rating)
+                            <span class="rounded-full bg-amber-50 px-2.5 py-0.5 text-xs font-bold text-amber-900">
+                                ★ {{ number_format((float) $food->reviews_avg_rating, 1) }} ({{ $food->reviews_count }})
+                            </span>
+                        @endif
+                    </div>
+
+                    @if ($food->reviews->isEmpty())
+                        <p class="mt-3 text-sm text-stone-500">Belum ada ulasan untuk paket ini. Jadilah yang pertama setelah mengambil pesanan!</p>
+                    @else
+                        <div class="mt-4 space-y-3">
+                            @foreach ($food->reviews as $review)
+                                <div class="rounded-xl border border-stone-100 bg-[#FAF9F6] p-3.5">
+                                    <div class="flex items-center justify-between gap-2">
+                                        <span class="text-xs font-bold text-stone-900">{{ $review->user?->name ?? 'Pembeli' }}</span>
+                                        <span class="text-xs font-bold text-amber-700">{{ str_repeat('★', $review->rating) }}{{ str_repeat('☆', 5 - $review->rating) }}</span>
+                                    </div>
+                                    @if ($review->comment)
+                                        <p class="mt-1 text-xs leading-relaxed text-stone-600">{{ $review->comment }}</p>
+                                    @endif
+                                </div>
+                            @endforeach
+                        </div>
+                    @endif
                 </div>
             </div>
 
@@ -156,9 +215,14 @@
                                         </p>
                                     </div>
 
-                                    <button type="submit" class="w-full rounded-xl bg-emerald-900 px-4 py-3 text-sm font-bold text-white hover:bg-emerald-800 focus:outline-none focus:ring-2 focus:ring-emerald-900/30 transition-colors cursor-pointer">
-                                        Pesan & Selamatkan Sekarang
-                                    </button>
+                                    <div class="grid gap-2.5 sm:grid-cols-2">
+                                        <button type="submit" formaction="{{ route('cart.add', $food) }}" class="w-full rounded-xl border border-emerald-900 bg-white px-4 py-3 text-sm font-bold text-emerald-900 hover:bg-emerald-50 transition-colors cursor-pointer">
+                                            + Keranjang
+                                        </button>
+                                        <button type="submit" class="w-full rounded-xl bg-emerald-900 px-4 py-3 text-sm font-bold text-white hover:bg-emerald-800 focus:outline-none focus:ring-2 focus:ring-emerald-900/30 transition-colors cursor-pointer">
+                                            Pesan Langsung
+                                        </button>
+                                    </div>
                                 </form>
 
                                 <script>

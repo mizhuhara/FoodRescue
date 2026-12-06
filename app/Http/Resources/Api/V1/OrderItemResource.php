@@ -19,7 +19,7 @@ class OrderItemResource extends JsonResource
         return [
             'id' => $item->id,
             'food_id' => $item->food_id,
-            'food_name' => $item->food->name,
+            'food_name' => $item->food?->name ?? 'Menu',
             'quantity' => $item->quantity,
             'unit_price' => $item->unit_price,
             'subtotal' => $item->subtotal,

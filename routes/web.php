@@ -2,13 +2,16 @@
 
 use App\Http\Controllers\Web\AdminDashboardController;
 use App\Http\Controllers\Web\AuthController;
+use App\Http\Controllers\Web\CartController;
 use App\Http\Controllers\Web\HomeController;
+use App\Http\Controllers\Web\ImpactController;
 use App\Http\Controllers\Web\OrderController;
 use App\Http\Controllers\Web\PartnerDashboardController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', [HomeController::class, 'index'])->name('home');
 Route::get('/foods/{food}', [HomeController::class, 'show'])->name('foods.show');
+Route::get('/impact', [ImpactController::class, 'index'])->name('impact.index');
 
 Route::middleware('guest')->group(function (): void {
     Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
@@ -23,6 +26,16 @@ Route::middleware('auth')->group(function (): void {
     Route::get('/orders', [OrderController::class, 'index'])->name('orders.index');
     Route::post('/foods/{food}/order', [OrderController::class, 'store'])->name('orders.store');
     Route::post('/orders/{order}/cancel', [OrderController::class, 'cancel'])->name('orders.cancel');
+    Route::post('/orders/{order}/review', [OrderController::class, 'storeReview'])->name('orders.review');
+
+    Route::get('/favorites', [OrderController::class, 'favorites'])->name('favorites.index');
+    Route::post('/foods/{food}/favorite', [OrderController::class, 'toggleFavorite'])->name('favorites.toggle');
+
+    Route::get('/cart', [CartController::class, 'index'])->name('cart.index');
+    Route::post('/cart/add/{food}', [CartController::class, 'add'])->name('cart.add');
+    Route::patch('/cart/{food}', [CartController::class, 'update'])->name('cart.update');
+    Route::delete('/cart/{food}', [CartController::class, 'remove'])->name('cart.remove');
+    Route::post('/cart/checkout', [CartController::class, 'checkout'])->name('cart.checkout');
 });
 
 Route::middleware(['auth', 'role:PARTNER'])

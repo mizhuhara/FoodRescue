@@ -319,4 +319,190 @@ class WebStorefrontTest extends TestCase
             Carbon::setTestNow();
         }
     }
+
+    public function test_customer_can_toggle_favorite_and_submit_review_on_web(): void
+    {
+        $customer = User::factory()->customer()->create();
+        $partnerUser = User::factory()->partner()->create();
+        $partner = Partner::factory()->approved()->create(['user_id' => $partnerUser->id]);
+        $category = Category::factory()->create();
+
+        $food = Food::factory()->create([
+            'partner_id' => $partner->id,
+            'category_id' => $category->id,
+            'original_price' => 40000,
+            'rescue_price' => 18000,
+            'stock' => 5,
+            'pickup_start' => '00:01',
+            'pickup_end' => '23:59',
+            'status' => FoodStatus::Available,
+        ]);
+
+        // Add favorite
+        $this->actingAs($customer)
+            ->post(route('favorites.toggle', $food))
+            ->assertRedirect();
+
+        $this->actingAs($customer)
+            ->get(route('favorites.index'))
+            ->assertOk()
+            ->assertSee($food->name);
+
+        // Complete an order and submit review
+        $this->actingAs($customer)
+            ->post(route('orders.store', $food), ['quantity' => 1])
+            ->assertRedirect(route('orders.index'));
+
+        $order = $customer->orders()->firstOrFail();
+        $order->update(['status' => OrderStatus::Completed]);
+
+        $this->actingAs($customer)
+            ->post(route('orders.review', $order), [
+                'rating' => 5,
+                'comment' => 'Sangat enak dan hemat!',
+            ])
+            ->assertRedirect();
+
+        $this->assertDatabaseHas('reviews', [
+            'order_id' => $order->id,
+            'user_id' => $customer->id,
+            'food_id' => $food->id,
+            'rating' => 5,
+        ]);
+    }
+
+    public function test_home_and_api_return_distance_and_nearest_order(): void
+    {
+        $nearPartner = Partner::factory()->approved()->create([
+            'business_name' => 'Warung Dekat',
+            'latitude' => -8.6710,
+            'longitude' => 115.2130,
+        ]);
+        $farPartner = Partner::factory()->approved()->create([
+            'business_name' => 'Resto Jauh',
+            'latitude' => -8.5069,
+            'longitude' => 115.2625,
+        ]);
+        $category = Category::factory()->create();
+
+        Food::factory()->create([
+            'partner_id' => $farPartner->id,
+            'category_id' => $category->id,
+            'name' => 'Menu Jauh',
+            'pickup_start' => '00:01',
+            'pickup_end' => '23:59',
+            'status' => FoodStatus::Available,
+        ]);
+        Food::factory()->create([
+            'partner_id' => $nearPartner->id,
+            'category_id' => $category->id,
+            'name' => 'Menu Dekat',
+            'pickup_start' => '00:01',
+            'pickup_end' => '23:59',
+            'status' => FoodStatus::Available,
+        ]);
+
+        $this->get(route('home', ['lat' => -8.6705, 'lng' => 115.2126, 'sort' => 'nearest']))
+            ->assertOk()
+            ->assertSeeInOrder(['Menu Dekat', 'Menu Jauh']);
+
+        $apiResponse = $this->getJson('/api/v1/foods?lat=-8.6705&lng=115.2126&sort=nearest')
+            ->assertOk();
+
+        $this->assertSame('Menu Dekat', $apiResponse->json('data.0.name'));
+        $this->assertNotNull($apiResponse->json('data.0.distance_km'));
+    }
+
+    public function test_customer_can_use_multi_item_cart_and_checkout(): void
+    {
+        $customer = User::factory()->customer()->create();
+        $partner = Partner::factory()->approved()->create();
+        $category = Category::factory()->create();
+
+        $foodA = Food::factory()->create([
+            'partner_id' => $partner->id,
+            'category_id' => $category->id,
+            'name' => 'Paket Ayam',
+            'original_price' => 30000,
+            'rescue_price' => 12000,
+            'stock' => 5,
+            'pickup_start' => '00:01',
+            'pickup_end' => '23:59',
+            'status' => FoodStatus::Available,
+        ]);
+
+        $foodB = Food::factory()->create([
+            'partner_id' => $partner->id,
+            'category_id' => $category->id,
+            'name' => 'Paket Roti',
+            'original_price' => 25000,
+            'rescue_price' => 10000,
+            'stock' => 5,
+            'pickup_start' => '00:01',
+            'pickup_end' => '23:59',
+            'status' => FoodStatus::Available,
+        ]);
+
+        $this->actingAs($customer)
+            ->post(route('cart.add', $foodA), ['quantity' => 2])
+            ->assertRedirect();
+
+        $this->actingAs($customer)
+            ->post(route('cart.add', $foodB), ['quantity' => 1])
+            ->assertRedirect();
+
+        $this->actingAs($customer)
+            ->get(route('cart.index'))
+            ->assertOk()
+            ->assertSee('Paket Ayam')
+            ->assertSee('Paket Roti');
+
+        $this->actingAs($customer)
+            ->post(route('cart.checkout'))
+            ->assertRedirect(route('orders.index'));
+
+        $order = $customer->orders()->with('items')->firstOrFail();
+        $this->assertCount(2, $order->items);
+        $this->assertSame(34000, $order->total);
+    }
+
+    public function test_impact_page_and_api_return_savings_and_environmental_metrics(): void
+    {
+        $customer = User::factory()->customer()->create();
+        $partner = Partner::factory()->approved()->create();
+        $category = Category::factory()->create();
+
+        $food = Food::factory()->create([
+            'partner_id' => $partner->id,
+            'category_id' => $category->id,
+            'original_price' => 50000,
+            'rescue_price' => 20000,
+            'stock' => 5,
+            'pickup_start' => '00:01',
+            'pickup_end' => '23:59',
+            'status' => FoodStatus::Available,
+        ]);
+
+        $this->actingAs($customer)
+            ->post(route('orders.store', $food), ['quantity' => 2])
+            ->assertRedirect(route('orders.index'));
+
+        $order = $customer->orders()->firstOrFail();
+        $order->update(['status' => OrderStatus::Completed]);
+
+        $this->actingAs($customer)
+            ->get(route('impact.index'))
+            ->assertOk()
+            ->assertSee('Penyelamat Pangan')
+            ->assertSee('60.000');
+
+        $api = $this->actingAs($customer, 'sanctum')
+            ->getJson('/api/v1/impact')
+            ->assertOk();
+
+        $this->assertSame(2, $api->json('data.food_rescued'));
+        $this->assertSame(60000, $api->json('data.money_saved'));
+        $this->assertSame(2000, $api->json('data.water_saved_liters'));
+        $this->assertSame('Penyelamat Pangan', $api->json('data.level'));
+    }
 }

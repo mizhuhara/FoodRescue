@@ -53,4 +53,34 @@ class PartnerOrderController extends Controller
 
         return ApiResponse::success(new OrderResource($order), 'Pickup verified, order completed.');
     }
+
+    public function scanPickup(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'pickup_code' => ['required', 'string', 'max:32'],
+        ]);
+
+        $code = strtoupper(trim($validated['pickup_code']));
+        $partner = Partner::where('user_id', $request->user()->id)->firstOrFail();
+
+        $order = $partner->orders()
+            ->with(['items.food', 'user', 'partner'])
+            ->where('pickup_code', $code)
+            ->first();
+
+        if (! $order) {
+            return ApiResponse::error('Barcode pickup tidak ditemukan untuk restoran Anda.', 404);
+        }
+
+        try {
+            $verified = $this->orderService->verifyPickup($order, $code);
+        } catch (\InvalidArgumentException $e) {
+            return ApiResponse::error($e->getMessage(), 422);
+        }
+
+        return ApiResponse::success(
+            new OrderResource($verified->load(['items.food', 'user', 'partner'])),
+            'Barcode terverifikasi! Pesanan selesai.'
+        );
+    }
 }

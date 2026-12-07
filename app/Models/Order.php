@@ -20,6 +20,10 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
     'total',
     'status',
     'payment_status',
+    'payment_method',
+    'snap_token',
+    'payment_url',
+    'paid_at',
     'pickup_code',
     'pickup_completed_at',
     'expires_at',
@@ -39,6 +43,7 @@ class Order extends Model
         return [
             'status' => OrderStatus::class,
             'payment_status' => PaymentStatus::class,
+            'paid_at' => 'datetime',
             'pickup_completed_at' => 'datetime',
             'expires_at' => 'datetime',
             'subtotal' => 'integer',

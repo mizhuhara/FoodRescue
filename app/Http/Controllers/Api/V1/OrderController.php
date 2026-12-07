@@ -19,7 +19,7 @@ class OrderController extends Controller
     public function index(Request $request): JsonResponse
     {
         $orders = Order::where('user_id', $request->user()->id)
-            ->with('items.food', 'partner')
+            ->with(['items.food', 'partner', 'user'])
             ->latest()
             ->paginate($request->integer('per_page', 15));
 

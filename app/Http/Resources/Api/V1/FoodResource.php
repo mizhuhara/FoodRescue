@@ -15,6 +15,11 @@ class FoodResource extends JsonResource
     {
         /** @var Food $food */
         $food = $this->resource;
+        $imageUrl = $food->image_url;
+
+        if ($imageUrl && str_starts_with($imageUrl, '/')) {
+            $imageUrl = $request->getSchemeAndHttpHost().$imageUrl;
+        }
 
         return [
             'id' => $food->id,
@@ -22,7 +27,7 @@ class FoodResource extends JsonResource
             'name' => $food->name,
             'slug' => $food->slug,
             'description' => $food->description,
-            'image' => $food->image,
+            'image' => $imageUrl,
             'original_price' => $food->original_price,
             'rescue_price' => $food->rescue_price,
             'discount_percent' => $food->discount_percent,

@@ -9,10 +9,22 @@ class OrderRepository {
   OrderRepository({required ApiClient apiClient}) : _apiClient = apiClient;
 
   Future<List<OrderModel>> getOrders() async {
-    final response = await _apiClient.get('/orders');
-    return (response.data['data'] as List)
-        .map((item) => OrderModel.fromJson(item))
-        .toList();
+    try {
+      final response = await _apiClient.get('/orders');
+      return _parseOrders(response.data);
+    } on Object {
+      // Retry once for transient dev-server chunk truncation
+      final response = await _apiClient.get('/orders');
+      return _parseOrders(response.data);
+    }
+  }
+
+  List<OrderModel> _parseOrders(dynamic payload) {
+    final list = (payload is Map ? payload['data'] : null) as List? ?? const [];
+    return list
+        .whereType<Map<String, dynamic>>()
+        .map(OrderModel.fromJson)
+        .toList(growable: false);
   }
 
   Future<OrderModel> createOrder({
@@ -34,6 +46,16 @@ class OrderRepository {
 
   Future<OrderModel> cancelOrder(int id) async {
     final response = await _apiClient.post('/orders/$id/cancel');
+    return OrderModel.fromJson(response.data['data']);
+  }
+
+  Future<Map<String, dynamic>> createMidtransPayment(int id) async {
+    final response = await _apiClient.post('/orders/$id/pay');
+    return (response.data['data'] as Map<String, dynamic>?) ?? const {};
+  }
+
+  Future<OrderModel> syncMidtransPayment(int id) async {
+    final response = await _apiClient.post('/orders/$id/payment-sync');
     return OrderModel.fromJson(response.data['data']);
   }
 

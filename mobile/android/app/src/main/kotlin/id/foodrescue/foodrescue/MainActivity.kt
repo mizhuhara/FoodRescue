@@ -7,6 +7,8 @@ import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
 
 class MainActivity : FlutterActivity() {
+    private var pendingPaymentResult: MethodChannel.Result? = null
+
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "id.foodrescue/maps")
@@ -25,6 +27,21 @@ class MainActivity : FlutterActivity() {
                         } catch (e: Exception) {
                             result.error("LAUNCH_FAILED", e.message, null)
                         }
+                    }
+                    "openPayment" -> {
+                        val url = call.argument<String>("url")
+                        val title = call.argument<String>("title") ?: "Pembayaran Midtrans"
+                        if (url.isNullOrBlank()) {
+                            result.error("INVALID_URL", "Payment URL is empty", null)
+                            return@setMethodCallHandler
+                        }
+                        pendingPaymentResult = result
+                        val intent = Intent(this, MidtransPaymentActivity::class.java).apply {
+                            putExtra(MidtransPaymentActivity.EXTRA_URL, url)
+                            putExtra(MidtransPaymentActivity.EXTRA_TITLE, title)
+                        }
+                        @Suppress("DEPRECATION")
+                        startActivityForResult(intent, REQUEST_CODE_PAYMENT)
                     }
                     "shareText" -> {
                         val text = call.argument<String>("text")
@@ -46,5 +63,20 @@ class MainActivity : FlutterActivity() {
                     else -> result.notImplemented()
                 }
             }
+    }
+
+    @Deprecated("Deprecated in Java")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        if (requestCode == REQUEST_CODE_PAYMENT) {
+            pendingPaymentResult?.success(true)
+            pendingPaymentResult = null
+            return
+        }
+        @Suppress("DEPRECATION")
+        super.onActivityResult(requestCode, resultCode, data)
+    }
+
+    companion object {
+        private const val REQUEST_CODE_PAYMENT = 4102
     }
 }

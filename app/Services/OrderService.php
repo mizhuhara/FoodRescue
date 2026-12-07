@@ -116,7 +116,7 @@ class OrderService
 
             $locked->status = $target;
 
-            if ($target === OrderStatus::ReadyForPickup) {
+            if ($target === OrderStatus::ReadyForPickup && blank($locked->pickup_code)) {
                 $locked->pickup_code = $this->generatePickupCode();
             }
 
@@ -143,8 +143,15 @@ class OrderService
         return DB::transaction(function () use ($order, $pickupCode) {
             $locked = Order::whereKey($order->getKey())->lockForUpdate()->firstOrFail();
 
-            if ($locked->status !== OrderStatus::ReadyForPickup) {
-                throw new InvalidArgumentException('Only orders ready for pickup can be verified.');
+            $canVerifyPaidActive = $locked->payment_status === PaymentStatus::Paid
+                && in_array($locked->status, [
+                    OrderStatus::Confirmed,
+                    OrderStatus::Preparing,
+                    OrderStatus::ReadyForPickup,
+                ], true);
+
+            if ($locked->status !== OrderStatus::ReadyForPickup && ! $canVerifyPaidActive) {
+                throw new InvalidArgumentException('Hanya pesanan yang sudah dibayar atau siap diambil yang dapat diverifikasi.');
             }
 
             if ($locked->expires_at?->isPast()) {
@@ -206,7 +213,7 @@ class OrderService
      * retry loop. Swap for a retry-on-unique-violation generator once order volume
      * makes collisions observable.
      */
-    private function generatePickupCode(): string
+    public function generatePickupCode(): string
     {
         return Str::upper(Str::random(10));
     }

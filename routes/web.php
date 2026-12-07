@@ -27,6 +27,8 @@ Route::middleware('auth')->group(function (): void {
     Route::get('/orders', [OrderController::class, 'index'])->name('orders.index');
     Route::post('/foods/{food}/order', [OrderController::class, 'store'])->name('orders.store');
     Route::post('/orders/{order}/cancel', [OrderController::class, 'cancel'])->name('orders.cancel');
+    Route::post('/orders/{order}/pay', [OrderController::class, 'pay'])->name('orders.pay');
+    Route::post('/orders/{order}/payment-sync', [OrderController::class, 'syncPayment'])->name('orders.payment-sync');
     Route::post('/orders/{order}/review', [OrderController::class, 'storeReview'])->name('orders.review');
 
     Route::get('/favorites', [OrderController::class, 'favorites'])->name('favorites.index');

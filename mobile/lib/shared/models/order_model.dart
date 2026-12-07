@@ -33,6 +33,11 @@ class OrderModel {
   final int id;
   final String orderNumber;
   final String status;
+  final String paymentStatus;
+  final String? paymentMethod;
+  final String? snapToken;
+  final String? paymentUrl;
+  final DateTime? paidAt;
   final int total;
   final String? pickupCode;
   final DateTime? pickupCompletedAt;
@@ -44,6 +49,11 @@ class OrderModel {
     required this.id,
     required this.orderNumber,
     required this.status,
+    this.paymentStatus = 'PENDING',
+    this.paymentMethod,
+    this.snapToken,
+    this.paymentUrl,
+    this.paidAt,
     required this.total,
     this.pickupCode,
     this.pickupCompletedAt,
@@ -60,6 +70,13 @@ class OrderModel {
       id: (json['id'] as num?)?.toInt() ?? 0,
       orderNumber: json['order_number']?.toString() ?? '-',
       status: json['status']?.toString() ?? 'PENDING',
+      paymentStatus: json['payment_status']?.toString() ?? 'PENDING',
+      paymentMethod: json['payment_method']?.toString(),
+      snapToken: json['snap_token']?.toString(),
+      paymentUrl: json['payment_url']?.toString(),
+      paidAt: json['paid_at'] != null
+          ? DateTime.tryParse(json['paid_at'].toString())
+          : null,
       total: (json['total'] as num?)?.toInt() ?? 0,
       pickupCode: json['pickup_code']?.toString(),
       pickupCompletedAt: json['pickup_completed_at'] != null

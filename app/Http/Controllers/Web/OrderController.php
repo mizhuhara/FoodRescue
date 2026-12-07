@@ -3,20 +3,27 @@
 namespace App\Http\Controllers\Web;
 
 use App\Enums\OrderStatus;
+use App\Enums\PaymentStatus;
 use App\Http\Controllers\Controller;
 use App\Models\Favorite;
 use App\Models\Food;
 use App\Models\Order;
+use App\Services\MidtransService;
 use App\Services\OrderService;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\View\View;
 use InvalidArgumentException;
+use RuntimeException;
 
 class OrderController extends Controller
 {
-    public function __construct(private OrderService $orderService) {}
+    public function __construct(
+        private OrderService $orderService,
+        private MidtransService $midtrans,
+    ) {}
 
     public function index(Request $request): View
     {
@@ -28,6 +35,9 @@ class OrderController extends Controller
 
         return view('web.orders.index', [
             'orders' => $orders,
+            'midtransConfigured' => $this->midtrans->isConfigured(),
+            'midtransClientKey' => $this->midtrans->clientKey(),
+            'midtransSnapJsUrl' => $this->midtrans->snapJsUrl(),
         ]);
     }
 
@@ -67,6 +77,52 @@ class OrderController extends Controller
         Cache::forget('web:home:stats');
 
         return back()->with('success', "Pesanan {$order->order_number} berhasil dibatalkan.");
+    }
+
+    public function pay(Request $request, Order $order): JsonResponse|RedirectResponse
+    {
+        if ($order->user_id !== $request->user()->id) {
+            abort(403);
+        }
+
+        try {
+            $snap = $this->midtrans->createSnapTransaction($order);
+        } catch (InvalidArgumentException|RuntimeException $e) {
+            if ($request->expectsJson()) {
+                return response()->json(['message' => $e->getMessage()], 422);
+            }
+
+            return back()->with('error', $e->getMessage());
+        }
+
+        if ($request->expectsJson()) {
+            return response()->json($snap);
+        }
+
+        return redirect()->away($snap['payment_url']);
+    }
+
+    public function syncPayment(Request $request, Order $order): RedirectResponse
+    {
+        if ($order->user_id !== $request->user()->id) {
+            abort(403);
+        }
+
+        try {
+            $updated = $this->midtrans->syncStatus($order);
+        } catch (RuntimeException $e) {
+            return back()->with('error', $e->getMessage());
+        }
+
+        if ($updated->payment_status === PaymentStatus::Paid) {
+            return back()->with('success', "Pembayaran {$updated->order_number} sudah lunas dan pesanan dikonfirmasi!");
+        }
+
+        if ($updated->payment_status === PaymentStatus::Failed) {
+            return back()->with('error', "Pembayaran {$updated->order_number} gagal atau kadaluarsa.");
+        }
+
+        return back()->with('success', "Status pembayaran {$updated->order_number} masih menunggu (PENDING).");
     }
 
     public function storeReview(Request $request, Order $order): RedirectResponse

@@ -1,10 +1,13 @@
+import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../../../shared/models/order_model.dart';
+import '../../../../shared/widgets/pickup_barcode.dart';
 import '../../../impact/data/impact_repository.dart';
 import '../../data/order_repository.dart';
 
@@ -59,6 +62,81 @@ bool _isActiveStatus(String status) {
 class OrdersScreen extends ConsumerWidget {
   const OrdersScreen({super.key});
 
+  static const _platformChannel = MethodChannel('id.foodrescue/maps');
+
+  Future<void> _payWithMidtrans(
+    BuildContext context,
+    WidgetRef ref,
+    OrderModel order,
+  ) async {
+    try {
+      final data =
+          await ref.read(orderRepositoryProvider).createMidtransPayment(order.id);
+      final paymentUrl = data['payment_url']?.toString() ?? '';
+      if (paymentUrl.isEmpty) {
+        throw Exception('URL pembayaran Midtrans tidak tersedia.');
+      }
+
+      try {
+        await _platformChannel.invokeMethod<bool>('openPayment', {
+          'url': paymentUrl,
+          'title': 'Bayar #${order.orderNumber}',
+        });
+        if (context.mounted) {
+          await _syncMidtransPayment(context, ref, order);
+        }
+        return;
+      } on Object {
+        await Clipboard.setData(ClipboardData(text: paymentUrl));
+        if (context.mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('Link Midtrans disalin. Buka di browser untuk membayar.'),
+            ),
+          );
+        }
+      }
+      ref.invalidate(ordersProvider);
+    } on DioException catch (e) {
+      final msg = (e.response?.data is Map)
+          ? (e.response?.data['message']?.toString() ?? 'Gagal memulai Midtrans.')
+          : 'Gagal terhubung ke server pembayaran.';
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg)));
+      }
+    } catch (e) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Gagal memulai pembayaran: $e')),
+        );
+      }
+    }
+  }
+
+  Future<void> _syncMidtransPayment(
+    BuildContext context,
+    WidgetRef ref,
+    OrderModel order,
+  ) async {
+    try {
+      final updated =
+          await ref.read(orderRepositoryProvider).syncMidtransPayment(order.id);
+      ref.invalidate(ordersProvider);
+      if (!context.mounted) return;
+      final msg = updated.paymentStatus == 'PAID'
+          ? 'Pembayaran lunas! Pesanan dikonfirmasi.'
+          : 'Status pembayaran: ${updated.paymentStatus}';
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg)));
+    } on DioException catch (e) {
+      final msg = (e.response?.data is Map)
+          ? (e.response?.data['message']?.toString() ?? 'Gagal cek status bayar.')
+          : 'Koneksi bermasalah.';
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg)));
+      }
+    }
+  }
+
   Future<void> _showPickupPass(BuildContext context, OrderModel order) async {
     final partnerName =
         order.partner?['business_name']?.toString() ?? 'Restoran';
@@ -110,7 +188,7 @@ class OrdersScreen extends ConsumerWidget {
             const SizedBox(height: 18),
             Container(
               width: double.infinity,
-              padding: const EdgeInsets.symmetric(vertical: 18, horizontal: 16),
+              padding: const EdgeInsets.all(14),
               decoration: BoxDecoration(
                 color: const Color(0xFFECFDF5),
                 borderRadius: BorderRadius.circular(16),
@@ -119,30 +197,22 @@ class OrdersScreen extends ConsumerWidget {
               child: Column(
                 children: [
                   const Text(
-                    'Tunjukkan kode ini ke kasir restoran',
+                    'Tunjukkan barcode ini untuk di-scan kasir restoran',
+                    textAlign: TextAlign.center,
                     style: TextStyle(
                       fontSize: 12,
                       color: AppTheme.primaryGreen,
-                      fontWeight: FontWeight.w600,
+                      fontWeight: FontWeight.w700,
                     ),
                   ),
-                  const SizedBox(height: 8),
-                  Text(
-                    order.pickupCode ?? '-',
-                    style: const TextStyle(
-                      fontSize: 30,
-                      fontWeight: FontWeight.w900,
-                      letterSpacing: 3,
-                      color: AppTheme.primaryGreen,
-                      fontFamily: 'monospace',
-                    ),
-                  ),
+                  const SizedBox(height: 12),
+                  PickupBarcode(code: order.pickupCode ?? ''),
                 ],
               ),
             ),
             const SizedBox(height: 14),
             Text(
-              'Order #${order.orderNumber} · Total ${formatRupiah(order.total)} (Bayar di kasir)',
+              'Order #${order.orderNumber} · Total ${formatRupiah(order.total)} (${order.paymentStatus == 'PAID' ? 'Lunas' : 'Bayar di kasir / Midtrans'})',
               textAlign: TextAlign.center,
               style: const TextStyle(fontSize: 12, color: AppTheme.mutedText),
             ),
@@ -296,6 +366,9 @@ class OrdersScreen extends ConsumerWidget {
                   onRefresh: () => ref.refresh(ordersProvider.future),
                   onPickupPass: (order) => _showPickupPass(context, order),
                   onReview: (order) => _showReviewDialog(context, ref, order),
+                  onPay: (order) => _payWithMidtrans(context, ref, order),
+                  onSyncPayment: (order) =>
+                      _syncMidtransPayment(context, ref, order),
                   onCancel: (order) async {
                     await ref
                         .read(orderRepositoryProvider)
@@ -311,13 +384,51 @@ class OrdersScreen extends ConsumerWidget {
                   onRefresh: () => ref.refresh(ordersProvider.future),
                   onPickupPass: (order) => _showPickupPass(context, order),
                   onReview: (order) => _showReviewDialog(context, ref, order),
+                  onPay: (_) async {},
+                  onSyncPayment: (_) async {},
                   onCancel: (_) async {},
                 ),
               ],
             );
           },
           loading: () => const Center(child: CircularProgressIndicator()),
-          error: (err, _) => Center(child: Text('Gagal memuat pesanan: $err')),
+          error: (err, _) => Center(
+            child: Padding(
+              padding: const EdgeInsets.all(24),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Icon(
+                    Icons.wifi_off_rounded,
+                    size: 44,
+                    color: AppTheme.mutedText,
+                  ),
+                  const SizedBox(height: 10),
+                  const Text(
+                    'Gagal memuat pesanan',
+                    style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    '$err',
+                    textAlign: TextAlign.center,
+                    maxLines: 3,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontSize: 12,
+                      color: AppTheme.mutedText,
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+                  ElevatedButton.icon(
+                    onPressed: () => ref.invalidate(ordersProvider),
+                    icon: const Icon(Icons.refresh_rounded, size: 18),
+                    label: const Text('Coba Lagi'),
+                  ),
+                ],
+              ),
+            ),
+          ),
         ),
       ),
     );
@@ -331,6 +442,8 @@ class _OrderListTab extends StatelessWidget {
   final Future<void> Function() onRefresh;
   final void Function(OrderModel order) onPickupPass;
   final void Function(OrderModel order) onReview;
+  final Future<void> Function(OrderModel order) onPay;
+  final Future<void> Function(OrderModel order) onSyncPayment;
   final Future<void> Function(OrderModel order) onCancel;
 
   const _OrderListTab({
@@ -340,6 +453,8 @@ class _OrderListTab extends StatelessWidget {
     required this.onRefresh,
     required this.onPickupPass,
     required this.onReview,
+    required this.onPay,
+    required this.onSyncPayment,
     required this.onCancel,
   });
 
@@ -416,10 +531,15 @@ class _OrderListTab extends StatelessWidget {
                             ),
                             const SizedBox(height: 2),
                             Text(
-                              '#${order.orderNumber}',
-                              style: const TextStyle(
+                              '#${order.orderNumber} · ${order.paymentStatus == 'PAID' ? 'Lunas' : 'Belum Bayar'}',
+                              style: TextStyle(
                                 fontSize: 11,
-                                color: AppTheme.mutedText,
+                                fontWeight: order.paymentStatus == 'PAID'
+                                    ? FontWeight.w700
+                                    : FontWeight.w500,
+                                color: order.paymentStatus == 'PAID'
+                                    ? AppTheme.primaryGreen
+                                    : AppTheme.mutedText,
                                 fontFamily: 'monospace',
                               ),
                             ),
@@ -496,27 +616,90 @@ class _OrderListTab extends StatelessWidget {
                           ),
                         ],
                       ),
-                      if (order.status == 'READY_FOR_PICKUP' &&
-                          order.pickupCode != null)
+                      if (_isActiveStatus(order.status) &&
+                          order.pickupCode != null &&
+                          (order.paymentStatus == 'PAID' ||
+                              order.status == 'READY_FOR_PICKUP'))
                         ElevatedButton.icon(
                           onPressed: () => onPickupPass(order),
                           icon: const Icon(Icons.qr_code_2_rounded, size: 18),
-                          label: Text(order.pickupCode!),
-                        )
-                      else if (order.status == 'PENDING')
-                        OutlinedButton(
-                          style: OutlinedButton.styleFrom(
-                            foregroundColor: AppTheme.errorRed,
-                            side: const BorderSide(color: Color(0xFFFECDD3)),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(10),
+                          label: const Text(
+                            'Barcode Pickup',
+                            style: TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w700,
                             ),
                           ),
-                          onPressed: () => onCancel(order),
-                          child: const Text(
-                            'Batalkan',
-                            style: TextStyle(fontWeight: FontWeight.w700),
-                          ),
+                        )
+                      else if (order.status == 'PENDING')
+                        Wrap(
+                          spacing: 8,
+                          children: [
+                            if (order.paymentStatus != 'PAID')
+                              ElevatedButton.icon(
+                                style: ElevatedButton.styleFrom(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 12,
+                                    vertical: 8,
+                                  ),
+                                ),
+                                onPressed: () => onPay(order),
+                                icon: const Icon(Icons.payment_rounded, size: 16),
+                                label: const Text(
+                                  'Bayar',
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                              ),
+                            if (order.paymentStatus != 'PAID' &&
+                                order.snapToken != null)
+                              OutlinedButton(
+                                style: OutlinedButton.styleFrom(
+                                  foregroundColor: AppTheme.primaryGreen,
+                                  side: const BorderSide(
+                                    color: AppTheme.borderStone,
+                                  ),
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 10,
+                                    vertical: 8,
+                                  ),
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(10),
+                                  ),
+                                ),
+                                onPressed: () => onSyncPayment(order),
+                                child: const Text(
+                                  'Cek Bayar',
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                              ),
+                            OutlinedButton(
+                              style: OutlinedButton.styleFrom(
+                                foregroundColor: AppTheme.errorRed,
+                                side: const BorderSide(color: Color(0xFFFECDD3)),
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 10,
+                                  vertical: 8,
+                                ),
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(10),
+                                ),
+                              ),
+                              onPressed: () => onCancel(order),
+                              child: const Text(
+                                'Batal',
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                            ),
+                          ],
                         )
                       else if (order.status == 'COMPLETED')
                         OutlinedButton.icon(

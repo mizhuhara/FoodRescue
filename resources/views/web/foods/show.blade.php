@@ -96,8 +96,20 @@
                             <span>Jam Buka: <strong class="text-stone-900">{{ substr((string) $food->partner->opening_time, 0, 5) }} – {{ substr((string) $food->partner->closing_time, 0, 5) }}</strong></span>
                         @endif
                     </div>
+                    @if ($food->partner?->latitude && $food->partner?->longitude)
+                        <div class="mt-4 overflow-hidden rounded-xl border border-stone-200 bg-stone-100">
+                            <iframe
+                                title="Peta Lokasi {{ $food->partner->business_name }}"
+                                src="https://maps.google.com/maps?q={{ $food->partner->latitude }},{{ $food->partner->longitude }}&z=16&output=embed"
+                                class="h-52 w-full border-0"
+                                loading="lazy"
+                                referrerpolicy="no-referrer-when-downgrade"
+                                allowfullscreen
+                            ></iframe>
+                        </div>
+                    @endif
                     @if ($food->partner?->maps_url)
-                        <div class="mt-4">
+                        <div class="mt-3">
                             <a
                                 href="{{ $food->partner->maps_url }}"
                                 target="_blank"

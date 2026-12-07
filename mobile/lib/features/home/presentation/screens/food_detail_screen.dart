@@ -8,6 +8,7 @@ import '../../../../core/network/api_client.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../../../shared/models/food_model.dart';
+import '../../../../shared/widgets/location_map_preview.dart';
 import '../../../favorites/data/favorite_repository.dart';
 import '../../../orders/data/order_repository.dart';
 import '../../../orders/domain/cart_notifier.dart';
@@ -378,6 +379,16 @@ class _FoodDetailScreenState extends ConsumerState<FoodDetailScreen> {
                             ],
                           ),
                           const SizedBox(height: 12),
+                          if (food.partner!.latitude != null &&
+                              food.partner!.longitude != null) ...[
+                            LocationMapPreview(
+                              latitude: food.partner!.latitude!,
+                              longitude: food.partner!.longitude!,
+                              label: food.partner!.businessName,
+                              onOpenMaps: () => _openGoogleMaps(food.partner!),
+                            ),
+                            const SizedBox(height: 10),
+                          ],
                           OutlinedButton.icon(
                             style: OutlinedButton.styleFrom(
                               foregroundColor: AppTheme.primaryGreen,

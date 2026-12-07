@@ -50,9 +50,16 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
 
     ref.listen(authNotifierProvider, (previous, next) {
       if (next.isAuthenticated) {
-        context.go('/home');
+        final role = next.user?.role.toUpperCase();
+        if (role == 'ADMIN') {
+          context.go('/admin');
+        } else if (role == 'PARTNER') {
+          context.go('/partner');
+        } else {
+          context.go('/home');
+        }
       }
-      if (next.error != null) {
+      if (next.error != null && next.error != previous?.error) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text(next.error!)),
         );

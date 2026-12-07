@@ -10,6 +10,7 @@ use App\Models\Food;
 use App\Models\Order;
 use App\Models\Partner;
 use App\Models\User;
+use App\Services\AdminAnalyticsService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
@@ -18,6 +19,8 @@ use Illuminate\View\View;
 
 class AdminDashboardController extends Controller
 {
+    public function __construct(private AdminAnalyticsService $analytics) {}
+
     public function index(Request $request): View
     {
         $tab = $request->string('tab', 'partners')->toString();
@@ -68,6 +71,7 @@ class AdminDashboardController extends Controller
             'categories' => $categories,
             'users' => $users,
             'stats' => $stats,
+            'charts' => $this->analytics->summary(),
             'statusFilter' => $statusFilter,
         ]);
     }

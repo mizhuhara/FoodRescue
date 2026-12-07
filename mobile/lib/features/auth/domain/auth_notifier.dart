@@ -1,7 +1,31 @@
+import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../data/auth_repository.dart';
 import '../../../shared/models/auth_model.dart';
+
+String _formatAuthError(Object e) {
+  if (e is DioException) {
+    final data = e.response?.data;
+    if (data is Map) {
+      final errors = data['errors'];
+      if (errors is Map && errors.isNotEmpty) {
+        final first = errors.values.first;
+        if (first is List && first.isNotEmpty) {
+          return first.first.toString();
+        }
+      }
+      if (data['message'] != null) {
+        return data['message'].toString();
+      }
+    }
+    if (e.response?.statusCode == 422 || e.response?.statusCode == 401) {
+      return 'Email atau kata sandi tidak sesuai.';
+    }
+    return 'Gagal terhubung ke server. Periksa koneksi Anda.';
+  }
+  return e.toString();
+}
 
 class AuthState {
   final bool isLoading;
@@ -66,7 +90,7 @@ class AuthNotifier extends StateNotifier<AuthState> {
     } catch (e) {
       state = state.copyWith(
         isLoading: false,
-        error: e.toString(),
+        error: _formatAuthError(e),
       );
     }
   }
@@ -89,7 +113,7 @@ class AuthNotifier extends StateNotifier<AuthState> {
     } catch (e) {
       state = state.copyWith(
         isLoading: false,
-        error: e.toString(),
+        error: _formatAuthError(e),
       );
     }
   }

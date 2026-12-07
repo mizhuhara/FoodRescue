@@ -34,6 +34,127 @@
             </div>
         </div>
 
+        {{-- Interactive Animated Analytics Charts --}}
+        @if (! empty($charts['daily_chart']))
+            @php
+                $breakdown = $charts['status_breakdown'] ?? ['completed' => 0, 'active' => 0, 'cancelled' => 0];
+                $totalBreak = max(1, $breakdown['completed'] + $breakdown['active'] + $breakdown['cancelled']);
+                $pctCompleted = round(($breakdown['completed'] / $totalBreak) * 100);
+                $pctActive = round(($breakdown['active'] / $totalBreak) * 100);
+                $pctCancelled = max(0, 100 - $pctCompleted - $pctActive);
+            @endphp
+            <div class="mt-6 grid gap-4 lg:grid-cols-12">
+                <div class="lg:col-span-8 rounded-2xl border border-stone-200 bg-white p-5">
+                    <div class="flex flex-wrap items-center justify-between gap-3">
+                        <div>
+                            <h2 class="text-sm font-extrabold text-stone-900">Aktivitas 7 Hari Terakhir</h2>
+                            <p id="admin-chart-detail" class="text-xs font-semibold text-emerald-900 mt-0.5">Arahkan kursor atau klik batang grafik</p>
+                        </div>
+                        <div class="inline-flex rounded-xl bg-stone-100 p-1 text-xs font-bold">
+                            <button type="button" data-chart-mode="orders" class="rounded-lg bg-emerald-900 px-3 py-1 text-white cursor-pointer">Order</button>
+                            <button type="button" data-chart-mode="revenue" class="rounded-lg px-3 py-1 text-stone-600 cursor-pointer">Omzet</button>
+                        </div>
+                    </div>
+                    <div id="admin-bar-chart" class="mt-5 grid h-40 grid-cols-7 items-end gap-3"></div>
+                </div>
+
+                <div class="lg:col-span-4 rounded-2xl border border-stone-200 bg-white p-5 flex flex-col justify-between">
+                    <div>
+                        <h2 class="text-sm font-extrabold text-stone-900">Status Pesanan</h2>
+                        <p class="text-xs text-stone-500 mt-0.5">Distribusi seluruh transaksi</p>
+                    </div>
+                    <div class="mt-4 space-y-3 text-xs">
+                        <div>
+                            <div class="flex justify-between font-bold text-stone-700 mb-1">
+                                <span>Selesai</span>
+                                <span>{{ $breakdown['completed'] }} ({{ $pctCompleted }}%)</span>
+                            </div>
+                            <div class="h-2.5 overflow-hidden rounded-full bg-stone-100">
+                                <div class="h-full rounded-full bg-emerald-800 transition-all duration-700" style="width: {{ $pctCompleted }}%"></div>
+                            </div>
+                        </div>
+                        <div>
+                            <div class="flex justify-between font-bold text-stone-700 mb-1">
+                                <span>Aktif</span>
+                                <span>{{ $breakdown['active'] }} ({{ $pctActive }}%)</span>
+                            </div>
+                            <div class="h-2.5 overflow-hidden rounded-full bg-stone-100">
+                                <div class="h-full rounded-full bg-amber-500 transition-all duration-700" style="width: {{ $pctActive }}%"></div>
+                            </div>
+                        </div>
+                        <div>
+                            <div class="flex justify-between font-bold text-stone-700 mb-1">
+                                <span>Batal / Kadaluarsa</span>
+                                <span>{{ $breakdown['cancelled'] }} ({{ $pctCancelled }}%)</span>
+                            </div>
+                            <div class="h-2.5 overflow-hidden rounded-full bg-stone-100">
+                                <div class="h-full rounded-full bg-rose-600 transition-all duration-700" style="width: {{ $pctCancelled }}%"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <script>
+                (function () {
+                    const data = @json($charts['daily_chart']);
+                    const container = document.getElementById('admin-bar-chart');
+                    const detail = document.getElementById('admin-chart-detail');
+                    const buttons = document.querySelectorAll('[data-chart-mode]');
+                    if (!container || !data.length) return;
+
+                    let mode = 'orders';
+                    let selected = data.length - 1;
+                    const fmtRp = (n) => 'Rp ' + Number(n || 0).toLocaleString('id-ID');
+
+                    const render = () => {
+                        const maxVal = Math.max(1, ...data.map((d) => Number(d[mode] || 0)));
+                        const cur = data[selected] || data[data.length - 1];
+                        detail.textContent = `${cur.label}, ${cur.date} · ${cur.orders} order · ${fmtRp(cur.revenue)}`;
+
+                        container.innerHTML = '';
+                        data.forEach((d, idx) => {
+                            const val = Number(d[mode] || 0);
+                            const pct = Math.max(8, Math.round((val / maxVal) * 100));
+                            const isSel = idx === selected;
+                            const label = mode === 'revenue' ? (val >= 1000 ? Math.round(val / 1000) + 'k' : val) : val;
+
+                            const col = document.createElement('button');
+                            col.type = 'button';
+                            col.className = 'group flex h-full flex-col items-center justify-end gap-1.5 cursor-pointer focus:outline-none';
+                            col.innerHTML = `
+                                <span class="text-[11px] font-bold ${isSel ? 'text-emerald-900' : 'text-stone-400'}">${label}</span>
+                                <div class="w-full max-w-[36px] rounded-t-lg transition-all duration-500 ease-out ${isSel ? 'bg-emerald-900' : 'bg-emerald-300 group-hover:bg-emerald-500'}" style="height: 0%"></div>
+                                <span class="text-[11px] font-bold ${isSel ? 'text-stone-900' : 'text-stone-500'}">${d.label}</span>
+                            `;
+                            col.addEventListener('mouseenter', () => { selected = idx; render(); });
+                            col.addEventListener('click', () => { selected = idx; render(); });
+                            container.appendChild(col);
+                            requestAnimationFrame(() => {
+                                const bar = col.querySelector('div');
+                                if (bar) bar.style.height = pct + '%';
+                            });
+                        });
+                    };
+
+                    buttons.forEach((btn) => {
+                        btn.addEventListener('click', () => {
+                            mode = btn.dataset.chartMode;
+                            buttons.forEach((b) => {
+                                const active = b.dataset.chartMode === mode;
+                                b.className = active
+                                    ? 'rounded-lg bg-emerald-900 px-3 py-1 text-white cursor-pointer'
+                                    : 'rounded-lg px-3 py-1 text-stone-600 cursor-pointer';
+                            });
+                            render();
+                        });
+                    });
+
+                    render();
+                })();
+            </script>
+        @endif
+
         {{-- Main Navigation Tabs --}}
         <div class="mt-8 flex flex-wrap gap-2 border-b border-stone-200 pb-3">
             @foreach (['partners' => 'Restoran Mitra', 'orders' => 'Semua Pesanan', 'categories' => 'Kategori Makanan', 'users' => 'Pengguna'] as $key => $label)
